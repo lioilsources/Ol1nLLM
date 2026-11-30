@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Zenestúdió",
   "tooltipVoiceStudio": "Hangstúdió",
   "tooltipStoryStudio": "Történetstúdió",
+  "tooltipBeatPlayer": "Ütemlejátszó",
   "branchHint": "Egy új üzenet új ágat nyit innen: „{label}”",
   "messageHint": "Írj a laborba…",
   "ocrHint": "Opcionális utasítás…",

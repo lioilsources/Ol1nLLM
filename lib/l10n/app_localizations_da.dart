@@ -48,6 +48,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get tooltipStoryStudio => 'Historiestudie';
 
   @override
+  String get tooltipBeatPlayer => 'Beat-afspiller';
+
+  @override
   String branchHint(String label) {
     return 'En ny besked starter en gren fra “$label”';
   }

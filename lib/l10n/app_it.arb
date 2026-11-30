@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Studio musicale",
   "tooltipVoiceStudio": "Studio vocale",
   "tooltipStoryStudio": "Studio storie",
+  "tooltipBeatPlayer": "Lettore a tempo",
   "branchHint": "Un nuovo messaggio creerà un ramo da «{label}»",
   "messageHint": "Scrivi al laboratorio…",
   "ocrHint": "Istruzione facoltativa…",

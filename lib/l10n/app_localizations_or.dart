@@ -48,6 +48,9 @@ class AppLocalizationsOr extends AppLocalizations {
   String get tooltipStoryStudio => 'ଷ୍ଟୋରୀ ଷ୍ଟୁଡିଓ';
 
   @override
+  String get tooltipBeatPlayer => 'ବିଟ୍ ପ୍ଲେୟାର';
+
+  @override
   String branchHint(String label) {
     return 'ନୂଆ ବାର୍ତ୍ତା “$label” ରୁ ଏକ ଶାଖା ତିଆରି କରିବ';
   }

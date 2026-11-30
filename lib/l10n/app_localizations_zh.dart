@@ -48,6 +48,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tooltipStoryStudio => '故事工作室';
 
   @override
+  String get tooltipBeatPlayer => '节拍播放器';
+
+  @override
   String branchHint(String label) {
     return '新消息将从“$label”创建一个分支';
   }
@@ -264,6 +267,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tooltipStoryStudio => '故事工作室';
+
+  @override
+  String get tooltipBeatPlayer => '節拍播放器';
 
   @override
   String branchHint(String label) {

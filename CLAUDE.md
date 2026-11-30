@@ -53,7 +53,7 @@ URL overrides, DDI potíže na iOS: `docs/build.md`.
 - `docs/architecture.md` — strom `lib/`, persistence (Hive)
 - `docs/image-studio.md` — ImageBackend, ComfyUI (modely, styly, LoRA, pózy, tvář), gen-queue, resume
 - `docs/image-studio-inpaint.md` — face inpaint, Kadeřník, Tančící figurka, identita ve videu
-- `docs/music-studio.md`, `docs/voice-studio.md`, `docs/video.md` (Rozhýbat, StoryStudio)
+- `docs/music-studio.md`, `docs/voice-studio.md`, `docs/video.md` (Rozhýbat, StoryStudio, Beat přehrávač)
 - `docs/style-map.md`, `docs/lab.md`, `docs/screenshots.md`, `docs/finetune-export.md`
 - `docs/chat.md` — vLLM, Knihovna, Právník, Leads, agent smluv, knihovní RAG server
 - Plány: `PLAN-inpainting.md`, `docs/plan-*.md`, `docs/STYLEMAP_PLAN.md`, `docs/vram-plan.md`

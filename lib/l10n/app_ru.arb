@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Музыкальная студия",
   "tooltipVoiceStudio": "Студия голоса",
   "tooltipStoryStudio": "Студия историй",
+  "tooltipBeatPlayer": "Бит-плеер",
   "branchHint": "Новое сообщение создаст ветку от «{label}»",
   "messageHint": "Написать лаборатории…",
   "ocrHint": "Необязательная инструкция…",

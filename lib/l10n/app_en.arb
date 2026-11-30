@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Music Studio",
   "tooltipVoiceStudio": "Voice Studio",
   "tooltipStoryStudio": "Story Studio",
+  "tooltipBeatPlayer": "Beat Player",
   "branchHint": "A new message will start a branch from “{label}”",
   "messageHint": "Message the lab…",
   "ocrHint": "Optional instruction…",

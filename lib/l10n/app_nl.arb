@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Muziekstudio",
   "tooltipVoiceStudio": "Stemmenstudio",
   "tooltipStoryStudio": "Verhalenstudio",
+  "tooltipBeatPlayer": "Beatspeler",
   "branchHint": "Een nieuw bericht start een tak vanaf “{label}”",
   "messageHint": "Bericht aan het lab…",
   "ocrHint": "Optionele instructie…",

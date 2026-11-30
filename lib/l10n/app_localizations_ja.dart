@@ -48,6 +48,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tooltipStoryStudio => 'ストーリースタジオ';
 
   @override
+  String get tooltipBeatPlayer => 'ビートプレーヤー';
+
+  @override
   String branchHint(String label) {
     return '新しいメッセージは「$label」から分岐を作ります';
   }

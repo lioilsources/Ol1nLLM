@@ -48,6 +48,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String get tooltipStoryStudio => 'Studio priča';
 
   @override
+  String get tooltipBeatPlayer => 'Beat player';
+
+  @override
   String branchHint(String label) {
     return 'Nova poruka otvorit će granu od „$label”';
   }

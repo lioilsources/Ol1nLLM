@@ -48,6 +48,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get tooltipStoryStudio => 'స్టోరీ స్టూడియో';
 
   @override
+  String get tooltipBeatPlayer => 'బీట్ ప్లేయర్';
+
+  @override
   String branchHint(String label) {
     return 'కొత్త సందేశం “$label” నుండి ఒక శాఖను సృష్టిస్తుంది';
   }

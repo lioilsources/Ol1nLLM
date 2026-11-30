@@ -260,6 +260,12 @@ abstract class AppLocalizations {
   /// **'Příběhové studio'**
   String get tooltipStoryStudio;
 
+  /// No description provided for @tooltipBeatPlayer.
+  ///
+  /// In cs, this message translates to:
+  /// **'Beat přehrávač'**
+  String get tooltipBeatPlayer;
+
   /// No description provided for @branchHint.
   ///
   /// In cs, this message translates to:

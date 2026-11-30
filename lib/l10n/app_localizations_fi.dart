@@ -48,6 +48,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get tooltipStoryStudio => 'Tarinastudio';
 
   @override
+  String get tooltipBeatPlayer => 'Beat-soitin';
+
+  @override
   String branchHint(String label) {
     return 'Uusi viesti aloittaa haaran kohdasta ”$label”';
   }

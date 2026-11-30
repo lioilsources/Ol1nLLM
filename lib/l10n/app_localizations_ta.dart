@@ -48,6 +48,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get tooltipStoryStudio => 'கதை ஸ்டுடியோ';
 
   @override
+  String get tooltipBeatPlayer => 'பீட் பிளேயர்';
+
+  @override
   String branchHint(String label) {
     return 'புதிய செய்தி “$label” இலிருந்து ஒரு கிளையை உருவாக்கும்';
   }

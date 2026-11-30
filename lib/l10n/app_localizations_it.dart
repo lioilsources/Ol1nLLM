@@ -48,6 +48,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tooltipStoryStudio => 'Studio storie';
 
   @override
+  String get tooltipBeatPlayer => 'Lettore a tempo';
+
+  @override
   String branchHint(String label) {
     return 'Un nuovo messaggio creerà un ramo da «$label»';
   }

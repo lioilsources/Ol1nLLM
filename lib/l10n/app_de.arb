@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Musikstudio",
   "tooltipVoiceStudio": "Stimmenstudio",
   "tooltipStoryStudio": "Geschichtenstudio",
+  "tooltipBeatPlayer": "Beat-Player",
   "branchHint": "Eine neue Nachricht startet einen Zweig ab „{label}“",
   "messageHint": "Nachricht an das Labor…",
   "ocrHint": "Optionale Anweisung…",

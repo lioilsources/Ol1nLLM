@@ -37,6 +37,8 @@ func videoCLI(env *Env, args []string) error {
 		return videoRenderCLI(labDir, args[1:])
 	case "beats":
 		return videoBeatsCLI(labDir, args[1:])
+	case "pack":
+		return videoPackCLI(labDir, args[1:])
 	default:
 		videoUsage()
 		return fmt.Errorf("neznámý příkaz lab video %s", args[0])
@@ -64,6 +66,8 @@ func videoUsage() {
         --draft kreslí z náhledů 320 px — rychlý koncept, ne výsledek
   lab video beats skladba.mp3 [--bpm 126] [--json]
         tempo, beaty a breakdowny skladby — to, na co time.sync stříhá
+  lab video pack recept.yaml [--only jméno-01,…] [--out soubor.beatpack] [--width 720] [--quality 82] [--draft]
+        snímky + doby na snímek pro přehrávač v appce (Beat přehrávač, střih na beat z mikrofonu)
 `)
 }
 
@@ -620,6 +624,80 @@ func videoRenderCLI(labDir string, args []string) error {
 	}
 	if rendered == 0 {
 		return fmt.Errorf("žádný recept nemá díl %s", strings.Join(onlyList, ", "))
+	}
+	return nil
+}
+
+// videoPackCLI writes one .beatpack per recipe: the slides as JPEG and how
+// many beats each holds, for the app's beat player.
+func videoPackCLI(labDir string, args []string) error {
+	fs := flag.NewFlagSet("video pack", flag.ExitOnError)
+	only := fs.String("only", "", "jen tyto díly (jména čárkami)")
+	out := fs.String("out", "", "výstupní soubor (výchozí build/lab/_video/<jméno>/<jméno>.beatpack)")
+	width := fs.Int("width", 720, "šířka snímků v px (0 = jako video)")
+	quality := fs.Int("quality", 82, "kvalita JPEG")
+	draft := fs.Bool("draft", false, "kreslit z náhledů 320 px (rychlý koncept)")
+	pos := parseArgs(fs, args)
+	if len(pos) != 1 {
+		return fmt.Errorf("lab video pack recept.yaml")
+	}
+	data, err := os.ReadFile(pos[0])
+	if err != nil {
+		return err
+	}
+	recipes, err := video.ParseRecipes(data)
+	if err != nil {
+		return err
+	}
+	if *out != "" && len(recipes) > 1 {
+		return fmt.Errorf("--out jde jen s jedním receptem")
+	}
+	col, err := video.Load(labDir)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	var onlyList []string
+	for _, n := range strings.Split(*only, ",") {
+		if n = strings.TrimSpace(n); n != "" {
+			onlyList = append(onlyList, n)
+		}
+	}
+	for _, r := range recipes {
+		sb, err := video.PlanSynced(ctx, col, r, labDir, "")
+		if err != nil {
+			return fmt.Errorf("%s:\n  %w", r.Name, err)
+		}
+		file := *out
+		if file == "" {
+			file = filepath.Join(labDir, "_video", sb.Recipe.Name, sb.Recipe.Name+".beatpack")
+		}
+		last := time.Time{}
+		man, err := video.Pack(ctx, sb, video.PackOptions{
+			LabDir: labDir, Out: file, Only: onlyList, Thumbs: *draft, Width: *width, Quality: *quality,
+			Progress: func(done, total int) {
+				if time.Since(last) < 2*time.Second && done < total {
+					return
+				}
+				last = time.Now()
+				fmt.Printf("\r  %s  %d/%d snímků   ", sb.Recipe.Name, done, total)
+			},
+		})
+		fmt.Println()
+		if err != nil {
+			return fmt.Errorf("%s: %w", r.Name, err)
+		}
+		st, _ := os.Stat(file)
+		size := 0.0
+		if st != nil {
+			size = float64(st.Size()) / 1e6
+		}
+		tempo := "bez skladby: snímek na dobu"
+		if man.BPM > 0 {
+			tempo = fmt.Sprintf("%.1f BPM skladby", man.BPM)
+		}
+		fmt.Printf("  ✓ %s  %d snímků, %d dílů, %s, %.1f MB\n", file, len(man.Slides), len(man.Parts), tempo, size)
 	}
 	return nil
 }

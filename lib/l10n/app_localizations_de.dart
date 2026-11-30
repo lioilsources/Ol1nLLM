@@ -48,6 +48,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tooltipStoryStudio => 'Geschichtenstudio';
 
   @override
+  String get tooltipBeatPlayer => 'Beat-Player';
+
+  @override
   String branchHint(String label) {
     return 'Eine neue Nachricht startet einen Zweig ab „$label“';
   }

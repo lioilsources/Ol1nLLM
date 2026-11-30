@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "মিউজিক স্টুডিও",
   "tooltipVoiceStudio": "ভয়েস স্টুডিও",
   "tooltipStoryStudio": "স্টোরি স্টুডিও",
+  "tooltipBeatPlayer": "বিট প্লেয়ার",
   "branchHint": "নতুন বার্তা “{label}” থেকে একটি শাখা তৈরি করবে",
   "messageHint": "ল্যাবকে বার্তা লিখুন…",
   "ocrHint": "ঐচ্ছিক নির্দেশ…",

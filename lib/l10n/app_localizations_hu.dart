@@ -48,6 +48,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get tooltipStoryStudio => 'Történetstúdió';
 
   @override
+  String get tooltipBeatPlayer => 'Ütemlejátszó';
+
+  @override
   String branchHint(String label) {
     return 'Egy új üzenet új ágat nyit innen: „$label”';
   }

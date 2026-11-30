@@ -48,6 +48,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tooltipStoryStudio => '스토리 스튜디오';
 
   @override
+  String get tooltipBeatPlayer => '비트 플레이어';
+
+  @override
   String branchHint(String label) {
     return '새 메시지는 “$label”에서 분기를 만듭니다';
   }

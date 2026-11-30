@@ -48,6 +48,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get tooltipStoryStudio => 'Příběhové studio';
 
   @override
+  String get tooltipBeatPlayer => 'Beat přehrávač';
+
+  @override
   String branchHint(String label) {
     return 'Nová zpráva založí větev z „$label“';
   }

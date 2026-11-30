@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Musikstudio",
   "tooltipVoiceStudio": "Röststudio",
   "tooltipStoryStudio": "Berättelsestudio",
+  "tooltipBeatPlayer": "Beatspelare",
   "branchHint": "Ett nytt meddelande skapar en gren från ”{label}”",
   "messageHint": "Skriv till labbet…",
   "ocrHint": "Valfri instruktion…",

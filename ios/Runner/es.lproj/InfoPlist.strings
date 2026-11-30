@@ -1,4 +1,4 @@
 "NSCameraUsageDescription" = "Se usa para hacer una foto con la que empezar o refinar una imagen en el Estudio de imágenes.";
-"NSMicrophoneUsageDescription" = "El Estudio de música graba la música que suena a tu alrededor como muestra para componer, y el Estudio de voz graba una voz para clonar.";
+"NSMicrophoneUsageDescription" = "El Estudio de música graba la música que suena a tu alrededor como muestra para componer, y el Estudio de voz graba una voz para clonar. El reproductor al ritmo escucha el compás de la música a tu alrededor para cambiar las imágenes a tiempo; no se graba nada.";
 "NSPhotoLibraryAddUsageDescription" = "Se usa para guardar las imágenes generadas en tu fototeca.";
 "NSPhotoLibraryUsageDescription" = "Se usa para elegir imágenes para editar y para OCR.";

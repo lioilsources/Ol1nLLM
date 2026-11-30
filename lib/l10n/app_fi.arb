@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Musiikkistudio",
   "tooltipVoiceStudio": "Äänistudio",
   "tooltipStoryStudio": "Tarinastudio",
+  "tooltipBeatPlayer": "Beat-soitin",
   "branchHint": "Uusi viesti aloittaa haaran kohdasta ”{label}”",
   "messageHint": "Kirjoita laboratoriolle…",
   "ocrHint": "Valinnainen ohje…",

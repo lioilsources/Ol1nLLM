@@ -48,6 +48,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get tooltipStoryStudio => 'স্টোরি স্টুডিও';
 
   @override
+  String get tooltipBeatPlayer => 'বিট প্লেয়ার';
+
+  @override
   String branchHint(String label) {
     return 'নতুন বার্তা “$label” থেকে একটি শাখা তৈরি করবে';
   }

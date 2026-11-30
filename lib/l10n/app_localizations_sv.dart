@@ -48,6 +48,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tooltipStoryStudio => 'Berättelsestudio';
 
   @override
+  String get tooltipBeatPlayer => 'Beatspelare';
+
+  @override
   String branchHint(String label) {
     return 'Ett nytt meddelande skapar en gren från ”$label”';
   }

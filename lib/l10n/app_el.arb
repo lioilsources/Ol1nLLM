@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Στούντιο μουσικής",
   "tooltipVoiceStudio": "Στούντιο φωνής",
   "tooltipStoryStudio": "Στούντιο ιστοριών",
+  "tooltipBeatPlayer": "Πρόγραμμα αναπαραγωγής ρυθμού",
   "branchHint": "Ένα νέο μήνυμα θα ξεκινήσει διακλάδωση από το «{label}»",
   "messageHint": "Γράψε στο εργαστήριο…",
   "ocrHint": "Προαιρετική οδηγία…",

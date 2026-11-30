@@ -1,4 +1,4 @@
 "NSCameraUsageDescription" = "Koristi se za snimanje fotografije s koje počinješ ili koju dotjeruješ u Studiju slika.";
-"NSMicrophoneUsageDescription" = "Glazbeni studio snima glazbu koja svira oko tebe kao uzorak za skladanje, a Glasovni studio snima glas za kloniranje.";
+"NSMicrophoneUsageDescription" = "Glazbeni studio snima glazbu koja svira oko tebe kao uzorak za skladanje, a Glasovni studio snima glas za kloniranje. Beat player sluša ritam glazbe oko tebe kako bi izmjenjivao slike u taktu; ništa se ne snima.";
 "NSPhotoLibraryAddUsageDescription" = "Koristi se za spremanje generiranih slika u tvoju biblioteku fotografija.";
 "NSPhotoLibraryUsageDescription" = "Koristi se za odabir slika za uređivanje i OCR.";

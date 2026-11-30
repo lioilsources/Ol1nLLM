@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Studio Musik",
   "tooltipVoiceStudio": "Studio Suara",
   "tooltipStoryStudio": "Studio Cerita",
+  "tooltipBeatPlayer": "Pemutar Ketukan",
   "branchHint": "Pesan baru akan membuat cabang dari “{label}”",
   "messageHint": "Kirim pesan ke lab…",
   "ocrHint": "Instruksi opsional…",

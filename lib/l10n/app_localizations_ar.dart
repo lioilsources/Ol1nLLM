@@ -48,6 +48,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tooltipStoryStudio => 'استوديو القصص';
 
   @override
+  String get tooltipBeatPlayer => 'مشغل الإيقاع';
+
+  @override
   String branchHint(String label) {
     return 'ستنشئ الرسالة الجديدة فرعًا من «$label»';
   }

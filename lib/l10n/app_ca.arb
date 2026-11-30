@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Estudi de música",
   "tooltipVoiceStudio": "Estudi de veu",
   "tooltipStoryStudio": "Estudi d’històries",
+  "tooltipBeatPlayer": "Reproductor al ritme",
   "branchHint": "Un missatge nou crearà una branca a partir de «{label}»",
   "messageHint": "Escriu al laboratori…",
   "ocrHint": "Instrucció opcional…",

@@ -50,3 +50,39 @@ popisem vzhledu, odhad minut), uživatel obsadí role vlastními obrázky
   `StoryFiles.baseDir`). Resume při startu, návratu do popředí a 5 s po
   výpadku sítě, i pro projekty v review (jeden poll ověří, že pořád čekají).
 - Smazání projektu v telefonu job na serveru nezastaví — server cancel nemá.
+
+## Beat přehrávač
+
+Ikona vlny v Chatu. Přehrává stroboskopy z labu ne jako MP4, ale jako
+snímky na beat, který slyší mikrofon — hudba hraje z okolí (repro, klub).
+
+```
+lab video pack recept.yaml ─▶ <jméno>.beatpack ─AirDrop─▶ Soubory ─▶ import
+                              (JPEG + doby na snímek)
+
+mikrofon ─▶ BeatTracker ─▶ hodiny beatu ─▶ BeatSchedule ─▶ snímek
+            kopák 35–100 Hz, tempo        (doby na snímek,
+            autokorelací, fáze             díl nebo vše, smyčka)
+            hřebenem, PLL
+```
+
+- **Balíček**: `lab video pack` (viz `tools/lab/README.md`). Import přes
+  `file_picker` (libovolný soubor, kontroluje se `manifest.json` a všechny
+  snímky), rozbalí se do `Documents/beatpacks/<čas>-<jméno>/`; složka je
+  záznam, Hive se nepoužívá.
+- **BeatTracker** (`lib/services/beat_tracker.dart`, čistý Dart, testy na
+  syntetickém technu): obálka v pásmu kopáku, nástupy, tempo autokorelací
+  v okně 6 s s preferencí BPM balíčku (proti polovičnímu/dvojitému tempu),
+  fáze hřebenem přes nástupy, PLL. Bez kopáku v poslední 1,5 s
+  (breakdown, řeč) se nesynchronizuje a běží dál v posledním tempu.
+  Nové tempo se převezme po třech shodných odhadech.
+- **Ťuknutí** na obrazovku: se slyšeným kopákem posune fázi (když kopák
+  sedí mimo dobu, na které záleží; posun se pamatuje, ↺ ho zapomene), bez
+  mikrofonu nastaví tempo i fázi (tap tempo).
+- **Čas**: mikrofon chodí po blocích, takže audio čas se vůči hodinám
+  převádí podle nejméně zpožděného bloku. Snímek nikdy necouvne; díl
+  začíná na další době. Displej nezhasne (`wakelock_plus`), systémové
+  lišty jsou skryté.
+- Dlouhý stisk ukáže ovládání: BPM, stav mikrofonu, úroveň kopáku, výběr
+  dílu (nebo všechny za sebou).
+

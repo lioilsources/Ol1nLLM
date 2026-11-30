@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "استوديو الموسيقى",
   "tooltipVoiceStudio": "استوديو الصوت",
   "tooltipStoryStudio": "استوديو القصص",
+  "tooltipBeatPlayer": "مشغل الإيقاع",
   "branchHint": "ستنشئ الرسالة الجديدة فرعًا من «{label}»",
   "messageHint": "اكتب إلى المختبر…",
   "ocrHint": "تعليمات اختيارية…",

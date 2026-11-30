@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Hudební studio",
   "tooltipVoiceStudio": "Hlasové studio",
   "tooltipStoryStudio": "Příběhové studio",
+  "tooltipBeatPlayer": "Beat přehrávač",
   "branchHint": "Nová zpráva založí větev z „{label}“",
   "@branchHint": {
     "placeholders": {

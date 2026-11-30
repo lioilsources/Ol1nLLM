@@ -48,6 +48,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get tooltipStoryStudio => 'סטודיו סיפורים';
 
   @override
+  String get tooltipBeatPlayer => 'נגן ביט';
+
+  @override
   String branchHint(String label) {
     return 'הודעה חדשה תפתח ענף מתוך „$label”';
   }

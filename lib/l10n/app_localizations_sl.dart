@@ -48,6 +48,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get tooltipStoryStudio => 'Studio zgodb';
 
   @override
+  String get tooltipBeatPlayer => 'Predvajalnik v ritmu';
+
+  @override
   String branchHint(String label) {
     return 'Novo sporočilo bo ustvarilo vejo iz »$label«';
   }

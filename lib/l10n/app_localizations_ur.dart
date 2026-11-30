@@ -48,6 +48,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get tooltipStoryStudio => 'اسٹوری اسٹوڈیو';
 
   @override
+  String get tooltipBeatPlayer => 'بیٹ پلیئر';
+
+  @override
   String branchHint(String label) {
     return 'نیا پیغام «$label» سے ایک شاخ بنائے گا';
   }

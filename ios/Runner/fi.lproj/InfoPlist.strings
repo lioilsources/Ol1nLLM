@@ -1,4 +1,4 @@
 "NSCameraUsageDescription" = "Käytetään kuvan ottamiseen, josta aloitat tai jota hienosäädät Kuvastudiossa.";
-"NSMicrophoneUsageDescription" = "Musiikkistudio tallentaa ympärilläsi soivaa musiikkia sävellyksen pohjaksi, ja Äänistudio tallentaa kloonattavan äänen.";
+"NSMicrophoneUsageDescription" = "Musiikkistudio tallentaa ympärilläsi soivaa musiikkia sävellyksen pohjaksi, ja Äänistudio tallentaa kloonattavan äänen. Beat-soitin kuuntelee ympärilläsi soivan musiikin rytmiä vaihtaakseen kuvia tahdissa; mitään ei tallenneta.";
 "NSPhotoLibraryAddUsageDescription" = "Käytetään luotujen kuvien tallentamiseen kuvakirjastoosi.";
 "NSPhotoLibraryUsageDescription" = "Käytetään kuvien valitsemiseen muokkausta ja tekstintunnistusta varten.";

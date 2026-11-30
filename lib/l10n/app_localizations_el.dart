@@ -48,6 +48,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String get tooltipStoryStudio => 'Στούντιο ιστοριών';
 
   @override
+  String get tooltipBeatPlayer => 'Πρόγραμμα αναπαραγωγής ρυθμού';
+
+  @override
   String branchHint(String label) {
     return 'Ένα νέο μήνυμα θα ξεκινήσει διακλάδωση από το «$label»';
   }
