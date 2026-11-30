@@ -48,6 +48,9 @@ class AppLocalizationsSk extends AppLocalizations {
   String get tooltipStoryStudio => 'Príbehové štúdio';
 
   @override
+  String get tooltipBeatPlayer => 'Beat prehrávač';
+
+  @override
   String branchHint(String label) {
     return 'Nová správa založí vetvu z „$label“';
   }

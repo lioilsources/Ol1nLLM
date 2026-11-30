@@ -48,6 +48,9 @@ class AppLocalizationsGu extends AppLocalizations {
   String get tooltipStoryStudio => 'સ્ટોરી સ્ટુડિયો';
 
   @override
+  String get tooltipBeatPlayer => 'બીટ પ્લેયર';
+
+  @override
   String branchHint(String label) {
     return 'નવો સંદેશ “$label” પરથી શાખા બનાવશે';
   }

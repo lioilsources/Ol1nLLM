@@ -1,4 +1,4 @@
-.PHONY: run debug build-ios build-android lab lab-dry lab-check lab-arcface lab-wd14 lab-video lab-web lab-web-if-changed lab-resume lab-score lab-complete stylemap-env stylemap stylemap-tags stylemap-serve stylemap-publish
+.PHONY: run debug build-ios build-android lab lab-dry lab-check lab-arcface lab-wd14 lab-video lab-video-pack lab-web lab-web-if-changed lab-resume lab-score lab-complete stylemap-env stylemap stylemap-tags stylemap-serve stylemap-publish
 
 -include .env.local
 
@@ -90,6 +90,12 @@ lab-arcface:
 #   make lab-video RECIPE=recept.yaml [ONLY=jméno-01]
 lab-video:
 	cd tools/lab && go run . video render $(abspath $(RECIPE)) $(if $(ONLY),--only $(ONLY),)
+
+# The same recipe as a .beatpack for the app's beat player (docs/video.md):
+# slides as JPEG + beats per slide, cut live on the beat the phone hears.
+#   make lab-video-pack RECIPE=recept.yaml [ONLY=jméno-01] [WIDTH=720]
+lab-video-pack:
+	cd tools/lab && go run . video pack $(abspath $(RECIPE)) $(if $(ONLY),--only $(ONLY),) $(if $(WIDTH),--width $(WIDTH),)
 
 # WD14 tags of the reference for the lab (tools/lab/wd14.py, `--ref-tags` /
 # „tagy z předlohy“): the same tagger as the FINETUNE gallery sidecar, run on

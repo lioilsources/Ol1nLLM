@@ -55,6 +55,8 @@ dependencies:
   video_player: ^2.9.2
   file_picker: ^13.1.0
   record: ^6.2.1
+  archive: ^4.0.9
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:

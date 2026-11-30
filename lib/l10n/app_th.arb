@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "สตูดิโอเพลง",
   "tooltipVoiceStudio": "สตูดิโอเสียง",
   "tooltipStoryStudio": "สตูดิโอเรื่องราว",
+  "tooltipBeatPlayer": "เครื่องเล่นตามจังหวะ",
   "branchHint": "ข้อความใหม่จะแตกแขนงจาก “{label}”",
   "messageHint": "ส่งข้อความถึงแล็บ…",
   "ocrHint": "คำสั่งเพิ่มเติม (ไม่บังคับ)…",

@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "음악 스튜디오",
   "tooltipVoiceStudio": "보이스 스튜디오",
   "tooltipStoryStudio": "스토리 스튜디오",
+  "tooltipBeatPlayer": "비트 플레이어",
   "branchHint": "새 메시지는 “{label}”에서 분기를 만듭니다",
   "messageHint": "랩에 메시지 보내기…",
   "ocrHint": "선택 사항 지시…",

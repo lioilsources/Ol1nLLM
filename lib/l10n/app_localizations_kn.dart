@@ -48,6 +48,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get tooltipStoryStudio => 'ಸ್ಟೋರಿ ಸ್ಟುಡಿಯೋ';
 
   @override
+  String get tooltipBeatPlayer => 'ಬೀಟ್ ಪ್ಲೇಯರ್';
+
+  @override
   String branchHint(String label) {
     return 'ಹೊಸ ಸಂದೇಶವು “$label” ನಿಂದ ಒಂದು ಶಾಖೆಯನ್ನು ರಚಿಸುತ್ತದೆ';
   }

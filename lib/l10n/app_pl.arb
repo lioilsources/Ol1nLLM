@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Studio muzyczne",
   "tooltipVoiceStudio": "Studio głosu",
   "tooltipStoryStudio": "Studio opowieści",
+  "tooltipBeatPlayer": "Odtwarzacz w rytm",
   "branchHint": "Nowa wiadomość utworzy gałąź od „{label}”",
   "messageHint": "Napisz do laboratorium…",
   "ocrHint": "Opcjonalna instrukcja…",

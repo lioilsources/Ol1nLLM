@@ -48,6 +48,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tooltipStoryStudio => 'Студия историй';
 
   @override
+  String get tooltipBeatPlayer => 'Бит-плеер';
+
+  @override
   String branchHint(String label) {
     return 'Новое сообщение создаст ветку от «$label»';
   }

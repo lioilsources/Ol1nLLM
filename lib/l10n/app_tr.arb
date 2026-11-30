@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Müzik Stüdyosu",
   "tooltipVoiceStudio": "Ses Stüdyosu",
   "tooltipStoryStudio": "Hikâye Stüdyosu",
+  "tooltipBeatPlayer": "Ritim Oynatıcı",
   "branchHint": "Yeni bir mesaj “{label}” üzerinden yeni bir dal başlatır",
   "messageHint": "Laboratuvara yaz…",
   "ocrHint": "İsteğe bağlı talimat…",

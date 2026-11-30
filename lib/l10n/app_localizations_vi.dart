@@ -48,6 +48,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tooltipStoryStudio => 'Xưởng truyện';
 
   @override
+  String get tooltipBeatPlayer => 'Trình phát theo nhịp';
+
+  @override
   String branchHint(String label) {
     return 'Tin nhắn mới sẽ tạo một nhánh từ “$label”';
   }

@@ -48,6 +48,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tooltipStoryStudio => 'Verhalenstudio';
 
   @override
+  String get tooltipBeatPlayer => 'Beatspeler';
+
+  @override
   String branchHint(String label) {
     return 'Een nieuw bericht start een tak vanaf “$label”';
   }

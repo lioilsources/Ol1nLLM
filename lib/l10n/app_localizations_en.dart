@@ -48,6 +48,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipStoryStudio => 'Story Studio';
 
   @override
+  String get tooltipBeatPlayer => 'Beat Player';
+
+  @override
   String branchHint(String label) {
     return 'A new message will start a branch from “$label”';
   }

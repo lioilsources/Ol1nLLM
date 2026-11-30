@@ -731,6 +731,7 @@ lab video plan   r.yaml [--slides]                     # snímky, videa, délky,
 lab video render r.yaml [--only jméno-03] [--draft]    # MP4 do build/lab/_video/<jméno>/
 lab video beats  _video/_audio/techno.mp3 [--bpm 126]  # tempo, doby, breakdowny skladby (time.sync)
 make lab-video RECIPE=r.yaml                           # totéž z kořene repa
+lab video pack   r.yaml [--only jméno-03] [--width 720] # .beatpack pro Beat přehrávač v appce
 ```
 
 Přepínače smí stát i za souborem. `--draft` kreslí z náhledů 320 px (rychlý
@@ -930,6 +931,23 @@ snímky  ├─1─┼─2─┼─3─┼─4─┼─5─┼─6─┼─7─�
   `output.audio` smí být jen tatáž skladba.
 - `lab video beats soubor` ukáže BPM, první dobu, breakdowny a sílu kopáku
   po taktech — první, co zkusit, když střih „neladí“.
+
+### Beat balíček pro appku (`lab video pack`)
+
+Stejný recept jako pro render, ale místo MP4 jeden soubor
+`build/lab/_video/<jméno>/<jméno>.beatpack` (zip): snímky jako JPEG
+(výchozí šířka 720 px, `--width 0` = jako video) a `manifest.json`
+s počtem dob na snímek. U receptu s `time.sync` se doby spočítají z časů
+střihů a BPM skladby (osmina = 0.5, takt = 4, breakdown podle `breakdown`),
+bez `sync` je každý snímek jedna doba. Zvuk se nebalí, hraje ho okolí.
+Appka (Beat přehrávač, ikona vlny v Chatu) střídá snímky na beat
+z mikrofonu, viz `docs/video.md`.
+
+```bash
+lab video pack r.yaml                      # všechny díly
+make lab-video-pack RECIPE=r.yaml ONLY=stroboskop-01 WIDTH=540
+open build/lab/_video/<jméno>/             # .beatpack AirDropem do telefonu
+```
 
 ### Index a cache
 

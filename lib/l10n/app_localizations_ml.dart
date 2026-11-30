@@ -48,6 +48,9 @@ class AppLocalizationsMl extends AppLocalizations {
   String get tooltipStoryStudio => 'സ്റ്റോറി സ്റ്റുഡിയോ';
 
   @override
+  String get tooltipBeatPlayer => 'ബീറ്റ് പ്ലെയർ';
+
+  @override
   String branchHint(String label) {
     return 'പുതിയ സന്ദേശം “$label” ൽ നിന്ന് ഒരു ശാഖ ഉണ്ടാക്കും';
   }

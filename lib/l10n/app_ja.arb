@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "ミュージックスタジオ",
   "tooltipVoiceStudio": "ボイススタジオ",
   "tooltipStoryStudio": "ストーリースタジオ",
+  "tooltipBeatPlayer": "ビートプレーヤー",
   "branchHint": "新しいメッセージは「{label}」から分岐を作ります",
   "messageHint": "ラボにメッセージ…",
   "ocrHint": "任意の指示…",

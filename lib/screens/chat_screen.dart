@@ -15,6 +15,7 @@ import '../widgets/conversation_drawer.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/persona_picker.dart';
 import '../widgets/speak_button.dart';
+import 'beat_player_screen.dart';
 import 'image_studio_screen.dart';
 import 'music_studio_screen.dart';
 import 'story_studio_screen.dart';
@@ -130,6 +131,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             tooltip: context.l10n.tooltipStoryStudio,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const StoryStudioScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.graphic_eq),
+            tooltip: context.l10n.tooltipBeatPlayer,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BeatPlayerScreen()),
             ),
           ),
           if (state.conversations.isNotEmpty)

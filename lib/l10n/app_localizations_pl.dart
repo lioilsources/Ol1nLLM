@@ -48,6 +48,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get tooltipStoryStudio => 'Studio opowieści';
 
   @override
+  String get tooltipBeatPlayer => 'Odtwarzacz w rytm';
+
+  @override
   String branchHint(String label) {
     return 'Nowa wiadomość utworzy gałąź od „$label”';
   }

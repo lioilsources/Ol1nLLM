@@ -48,6 +48,9 @@ class AppLocalizationsCa extends AppLocalizations {
   String get tooltipStoryStudio => 'Estudi d’històries';
 
   @override
+  String get tooltipBeatPlayer => 'Reproductor al ritme';
+
+  @override
   String branchHint(String label) {
     return 'Un missatge nou crearà una branca a partir de «$label»';
   }

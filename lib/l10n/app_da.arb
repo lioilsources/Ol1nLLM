@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "Musikstudie",
   "tooltipVoiceStudio": "Stemmestudie",
   "tooltipStoryStudio": "Historiestudie",
+  "tooltipBeatPlayer": "Beat-afspiller",
   "branchHint": "En ny besked starter en gren fra “{label}”",
   "messageHint": "Skriv til laboratoriet…",
   "ocrHint": "Valgfri instruktion…",

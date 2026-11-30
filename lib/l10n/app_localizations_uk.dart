@@ -48,6 +48,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get tooltipStoryStudio => 'Студія історій';
 
   @override
+  String get tooltipBeatPlayer => 'Біт-плеєр';
+
+  @override
   String branchHint(String label) {
     return 'Нове повідомлення створить гілку від «$label»';
   }

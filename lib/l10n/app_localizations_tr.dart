@@ -48,6 +48,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tooltipStoryStudio => 'Hikâye Stüdyosu';
 
   @override
+  String get tooltipBeatPlayer => 'Ritim Oynatıcı';
+
+  @override
   String branchHint(String label) {
     return 'Yeni bir mesaj “$label” üzerinden yeni bir dal başlatır';
   }

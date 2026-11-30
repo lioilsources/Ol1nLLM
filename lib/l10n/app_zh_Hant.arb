@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "音樂工作室",
   "tooltipVoiceStudio": "語音工作室",
   "tooltipStoryStudio": "故事工作室",
+  "tooltipBeatPlayer": "節拍播放器",
   "branchHint": "新訊息將從「{label}」建立一個分支",
   "messageHint": "傳訊息給實驗室…",
   "ocrHint": "選填指令…",

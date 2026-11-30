@@ -48,6 +48,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get tooltipStoryStudio => 'Estúdio de histórias';
 
   @override
+  String get tooltipBeatPlayer => 'Player no ritmo';
+
+  @override
   String branchHint(String label) {
     return 'Uma nova mensagem criará uma ramificação a partir de “$label”';
   }
@@ -267,6 +270,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get tooltipStoryStudio => 'Estúdio de histórias';
+
+  @override
+  String get tooltipBeatPlayer => 'Leitor ao ritmo';
 
   @override
   String branchHint(String label) {

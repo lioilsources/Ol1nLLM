@@ -48,6 +48,9 @@ class AppLocalizationsMs extends AppLocalizations {
   String get tooltipStoryStudio => 'Studio Cerita';
 
   @override
+  String get tooltipBeatPlayer => 'Pemain Rentak';
+
+  @override
   String branchHint(String label) {
     return 'Mesej baharu akan mencipta cabang daripada “$label”';
   }

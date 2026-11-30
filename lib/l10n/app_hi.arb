@@ -13,6 +13,7 @@
   "tooltipMusicStudio": "म्यूज़िक स्टूडियो",
   "tooltipVoiceStudio": "वॉइस स्टूडियो",
   "tooltipStoryStudio": "स्टोरी स्टूडियो",
+  "tooltipBeatPlayer": "बीट प्लेयर",
   "branchHint": "नया संदेश “{label}” से एक शाखा बनाएगा",
   "messageHint": "लैब को संदेश लिखें…",
   "ocrHint": "वैकल्पिक निर्देश…",

@@ -48,6 +48,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get tooltipStoryStudio => 'Studio de povești';
 
   @override
+  String get tooltipBeatPlayer => 'Player pe ritm';
+
+  @override
   String branchHint(String label) {
     return 'Un mesaj nou va crea o ramură din „$label”';
   }

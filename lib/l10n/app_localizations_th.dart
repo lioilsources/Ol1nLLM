@@ -48,6 +48,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get tooltipStoryStudio => 'สตูดิโอเรื่องราว';
 
   @override
+  String get tooltipBeatPlayer => 'เครื่องเล่นตามจังหวะ';
+
+  @override
   String branchHint(String label) {
     return 'ข้อความใหม่จะแตกแขนงจาก “$label”';
   }
