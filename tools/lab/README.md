@@ -965,6 +965,30 @@ make lab-video-pack RECIPE=r.yaml ONLY=stroboskop-01 WIDTH=540
 open build/lab/_video/<jméno>/             # .beatpack AirDropem do telefonu
 ```
 
+### Mozaiky z jednoho běhu (`strobe.py`)
+
+Co studio neumí: 2D mřížka model × styl v jednom snímku, stránkování stylů
+po N dlaždicích a pohyb řad a sloupců. `tools/lab/strobe.py` (Python +
+Pillow + ffmpeg) to bere rovnou z `<běh>/img/`, výstup jde do
+`<běh>/strobe/*.mp4` (`--gif` přidá GIF).
+
+```bash
+S="python3 tools/lab/strobe.py build/lab/<běh>"
+$S single --across models --style vangogh-arles --with-ref  # 1 okno, napříč modely (první snímek předloha)
+$S single --model juggernaut-xl                             # 1 okno, napříč styly
+$S strip  --model juggernaut-xl --cols 5                    # pás 1×5, styly po pěti
+$S grid   --rows 5 --cols 5                                 # řádek model, sloupec styl, stránkuje
+$S wall   --anim rows       # 10×10: lichá řada doleva, sudá doprava (řada = model)
+$S wall   --anim cols       # sloupce nahoru/dolů (sloupec = styl, jedou modely)
+$S wall   --anim zigzag     # vlna překlápí dlaždice cik-cak na další stránku stylů
+$S wall   --anim snake-in   # had po spirále dovnitř (snake-out ven, diagonal úhlopříčně)
+```
+
+Ladění: `--hold` (s na stránku/obrázek, 0.4), `--speed` (dlaždic/s u
+rows/cols), `--wave` (s na průchod vlny), `--loops`, `--width` (1080),
+`--gap`, `--labels on|off`, výběr a pořadí `--models a,b --styles a,b`,
+`--no-baseline`, u běhu s víc flow `--flow repose`.
+
 ### Index a cache
 
 `build/lab/_video/.index/<běh>.json`, platí podle velikosti a času manifestu;
