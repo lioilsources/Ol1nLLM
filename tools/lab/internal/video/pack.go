@@ -191,7 +191,7 @@ func Pack(ctx context.Context, sb *Storyboard, opt PackOptions) (*PackManifest, 
 				case <-cctx.Done():
 					return
 				}
-				img, err := comp.Compose(src[i])
+				img, err := comp.Frame(src[i])
 				if err != nil {
 					slots[i] <- encoded{err: err}
 					continue

@@ -118,6 +118,39 @@
   });
 
   const part = $derived(partOf(idx));
+
+  // Paged grids (frame.page): a scrolling grid moves its lanes one step per
+  // slide (no crossfade); a wave flips tile after tile into the next page.
+  const scroll = $derived(layout?.motion === 'rows' || layout?.motion === 'cols');
+  const wave = $derived(!!layout?.wave?.length);
+  const slideMs = $derived.by(() => {
+    const p = partOf(idx);
+    if (p?.times) return Math.round(1000 * (p.times[idx - p.from + 1] - p.times[idx - p.from]));
+    return Math.round(1000 / Math.max(0.5, Math.min(st.recipe.time.rate, 12)));
+  });
+  // Lanes of a scrolling grid: band rectangle, tile indices, shift.
+  const lanes = $derived.by(() => {
+    if (!scroll) return [];
+    const g = layout.grid;
+    const tc = layout.motion === 'rows' ? layout.cols + 1 : layout.cols;
+    const out = [];
+    if (layout.motion === 'rows') {
+      for (let r = 0; r < layout.rows; r++) {
+        const band = { x: g.x, y: g.y + r * layout.stepY, w: g.w, h: Math.min(layout.stepY, g.y + g.h - (g.y + r * layout.stepY)) };
+        const tiles = Array.from({ length: tc }, (_, j) => r * tc + j);
+        // Even rows travel left, odd right: translate from → to over one slide.
+        out.push({ band, tiles, axis: 'X', from: r % 2 ? -layout.stepX : 0, to: r % 2 ? 0 : -layout.stepX });
+      }
+    } else {
+      for (let c = 0; c < layout.cols; c++) {
+        const band = { x: g.x + c * layout.stepX, y: g.y, w: Math.min(layout.stepX, g.x + g.w - (g.x + c * layout.stepX)), h: g.h };
+        const tiles = Array.from({ length: layout.rows + 1 }, (_, r) => r * layout.cols + c);
+        out.push({ band, tiles, axis: 'Y', from: c % 2 ? -layout.stepY : 0, to: c % 2 ? 0 : -layout.stepY });
+      }
+    }
+    return out;
+  });
+  const layers = $derived(scroll ? [idx] : prev >= 0 && prev !== idx ? [prev, idx] : [idx]);
   const media = (p) => '/media/' + p;
   const px = (v) => `${v * k}px`;
   const box = (r) => `left:${px(r.x)};top:${px(r.y)};width:${px(r.w)};height:${px(r.h)}`;
@@ -137,9 +170,9 @@
   {/if}
 {:else}
   <div class="frame" style="width:{W}px;height:{layout.h * k}px">
-    {#each prev >= 0 && prev !== idx ? [prev, idx] : [idx] as i (i)}
+    {#each layers as i (i)}
       {@const s = slide(i)}
-      <div class="layer" class:top={i === idx && prev >= 0} style="--fade:{fadeMs}ms">
+      <div class="layer" class:top={i === idx && prev >= 0 && !scroll} class:wave style="--fade:{fadeMs}ms">
         {#if s}
           {#if layout.single}
             {#if s.tiles[0]}
@@ -158,20 +191,50 @@
                 {#each s.captions[0] as line, j}<div style="font-size:{(j ? 22 : 45) * k}px">{line}</div>{/each}
               </div>
             {/if}
+          {:else if scroll}
+            {#if s.title && layout.title}
+              <div class="title" style={box(layout.title)}><span style="font-size:{layout.titleSize * k}px">{s.title}</span></div>
+            {/if}
+            {#each lanes as ln}
+              <div class="lane" style={box(ln.band)}>
+                <div class="lane-in" class:run={playing}
+                  style="--from:translate{ln.axis}({ln.from * k}px);--to:translate{ln.axis}({ln.to * k}px);--dur:{slideMs}ms">
+                  {#each ln.tiles as j}
+                    {@const t = layout.tiles[j]}
+                    {@const rel = (r) => ({ ...r, x: r.x - ln.band.x, y: r.y - ln.band.y })}
+                    {#if s.tiles[j]}
+                      <button class="tile" style={box(rel(t.pic))} onclick={() => (picked = s.tiles[j])} title="{s.tiles[j].model} · {s.tiles[j].style}">
+                        <img src={media(s.tiles[j].thumb)} alt="" />
+                      </button>
+                    {:else}
+                      <div class="tile empty" style={box(rel(t.pic))}></div>
+                    {/if}
+                    {#if t.caption}
+                      <div class="caption" style={box(rel(t.caption))}>
+                        {#each s.captions?.[j] || [] as line, li}
+                          <div style="font-size:{(li ? layout.captionSize2 : layout.captionSize) * k}px">{line}</div>
+                        {/each}
+                      </div>
+                    {/if}
+                  {/each}
+                </div>
+              </div>
+            {/each}
           {:else}
             {#if s.title && layout.title}
               <div class="title" style={box(layout.title)}><span style="font-size:{layout.titleSize * k}px">{s.title}</span></div>
             {/if}
             {#each layout.tiles as t, j}
+              {@const flip = wave && i === idx && prev >= 0 ? `animation-delay:${Math.round((layout.wave[j] || 0) * fadeMs)}ms` : ''}
               {#if s.tiles[j]}
-                <button class="tile" style={box(t.pic)} onclick={() => (picked = s.tiles[j])} title="{s.tiles[j].model} · {s.tiles[j].style}">
+                <button class="tile" class:flip={!!flip} style="{box(t.pic)};{flip}" onclick={() => (picked = s.tiles[j])} title="{s.tiles[j].model} · {s.tiles[j].style}">
                   <img src={media(s.tiles[j].thumb)} alt="" />
                 </button>
               {:else}
                 <div class="tile empty" style={box(t.pic)}></div>
               {/if}
               {#if t.caption}
-                <div class="caption" style={box(t.caption)}>
+                <div class="caption" class:flip={!!flip} style="{box(t.caption)};{flip}">
                   {#each s.captions?.[j] || [] as line, li}
                     <div style="font-size:{(li ? layout.captionSize2 : layout.captionSize) * k}px">{line}</div>
                   {/each}

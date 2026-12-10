@@ -7,9 +7,67 @@
   // The time axes the plan really used (it fills them in when left out).
   const effAxes = $derived(r.time.axes.length ? r.time.axes : sb?.recipe?.time?.axes || []);
   const multi = $derived(AXES.filter((a) => (st.coverage?.axes?.[a] || []).length > 1));
-  const freeAxes = $derived(AXES.filter((a) => !effAxes.includes(a) && a !== r.frame.tiles && !r.output.per.includes(a)));
+  const freeAxes = $derived(AXES.filter((a) => !effAxes.includes(a) && a !== r.frame.tiles && a !== r.frame.rows && !r.output.per.includes(a)));
+
+  // Paged grid (frame.page): tiles = column axis, rows = row axis.
+  const paged = $derived(r.frame.page?.rows > 0);
+  function clearPage() {
+    st.recipe.frame.page = { rows: 0, cols: 0 };
+    st.recipe.frame.rows = '';
+    st.recipe.frame.motion = '';
+  }
+  function takeRole(a) {
+    st.recipe.time.axes = effAxes.filter((x) => x !== a);
+    st.recipe.output.per = r.output.per.filter((x) => x !== a);
+    st.recipe.time.loose = [];
+  }
+  function setPaged() {
+    const tiles = r.frame.tiles || 'style';
+    takeRole(tiles);
+    st.recipe.frame.tiles = tiles;
+    st.recipe.frame.cols = 0;
+    st.recipe.frame.reference = false;
+    st.recipe.frame.fit = 'contain';
+    st.recipe.frame.page = { rows: 1, cols: 5 };
+  }
+  function setPageTiles(a) {
+    takeRole(a);
+    if (r.frame.rows === a) st.recipe.frame.rows = '';
+    st.recipe.frame.tiles = a;
+  }
+  function setRowsAxis(a) {
+    if (a) takeRole(a);
+    st.recipe.frame.rows = a;
+    if (!a && r.frame.motion === 'cols') st.recipe.frame.motion = '';
+    if (!a && r.frame.motion === 'rows') st.recipe.frame.page = { ...r.frame.page, rows: 1 };
+  }
+  const motions = [
+    ['', 'žádný (stránky)'],
+    ['rows', 'řady jedou ⇄'],
+    ['cols', 'sloupce jedou ⇅'],
+    ['zigzag', 'vlna cik-cak'],
+    ['snake-in', 'had dovnitř'],
+    ['snake-out', 'had ven'],
+    ['diagonal', 'vlna úhlopříčně'],
+  ];
+  function setMotion(m) {
+    const was = r.frame.motion;
+    st.recipe.frame.motion = m;
+    const scroll = (x) => x === 'rows' || x === 'cols';
+    const wave = (x) => x && !scroll(x);
+    // Sensible pace for the kind of motion: scroll = tiles a second, no
+    // crossfade; wave = the flip takes most of a page.
+    if (scroll(m) && !scroll(was)) {
+      st.recipe.time.rate = 1;
+      st.recipe.time.fade = 0;
+    } else if (wave(m) && !wave(was)) {
+      st.recipe.time.rate = 0.5;
+      st.recipe.time.fade = 0.8;
+    }
+  }
 
   function setTiles(a) {
+    clearPage();
     st.recipe.frame.tiles = a;
     st.recipe.time.axes = effAxes.filter((x) => x !== a);
     st.recipe.output.per = r.output.per.filter((x) => x !== a);
@@ -151,8 +209,30 @@
     <span class="lbl">snímek</span>
     <div class="ctl">
       <button class:on={!r.frame.tiles} onclick={() => setTiles('')}>jeden obrázek</button>
-      <button class:on={!!r.frame.tiles} onclick={() => setTiles(r.frame.tiles || 'model')}>mřížka</button>
-      {#if r.frame.tiles}
+      <button class:on={!!r.frame.tiles && !paged} onclick={() => setTiles(r.frame.tiles || 'model')}>mřížka</button>
+      <button class:on={paged} onclick={setPaged} title="pevná stránka ř×s, dlaždice se stránkují (pás, matice, stěna)">stránky</button>
+      {#if paged}
+        sloupce
+        <select value={r.frame.tiles} onchange={(e) => setPageTiles(e.currentTarget.value)}>
+          {#each AXES as a}<option value={a}>{axisName(a)}</option>{/each}
+        </select>
+        řádky
+        <select value={r.frame.rows || ''} onchange={(e) => setRowsAxis(e.currentTarget.value)}>
+          <option value="">— (sloupce po řádcích)</option>
+          {#each AXES.filter((a) => a !== r.frame.tiles) as a}<option value={a}>{axisName(a)}</option>{/each}
+        </select>
+        stránka
+        <select bind:value={st.recipe.frame.page.rows}>
+          {#each [1, 2, 3, 4, 5, 6, 7, 8, 10, 12] as n}<option value={n}>{n}</option>{/each}
+        </select>×<select bind:value={st.recipe.frame.page.cols}>
+          {#each [1, 2, 3, 4, 5, 6, 7, 8, 10, 12] as n}<option value={n}>{n}</option>{/each}
+        </select>
+        pohyb
+        <select value={r.frame.motion || ''} onchange={(e) => setMotion(e.currentTarget.value)}>
+          {#each motions as [v, l]}<option value={v}>{l}</option>{/each}
+        </select>
+        {#if sb?.layout?.page}<span class="dim">obrázek {sb.layout.tileW} px{r.frame.motion === 'rows' || r.frame.motion === 'cols' ? ' · tempo = dlaždic za s' : ''}</span>{/if}
+      {:else if r.frame.tiles}
         dlaždice
         <select value={r.frame.tiles} onchange={(e) => setTiles(e.currentTarget.value)}>
           {#each AXES as a}<option value={a}>{axisName(a)}</option>{/each}
@@ -195,7 +275,7 @@
           <button class="mini" onclick={() => moveAxis(i, -1)} disabled={i === 0} title="ven">‹</button>
           {axisName(a)}
           <button class="mini" onclick={() => moveAxis(i, 1)} disabled={i === effAxes.length - 1} title="dovnitř">›</button>
-          {#if r.frame.tiles}
+          {#if r.frame.tiles && !paged}
             <button class="mini" class:on={r.time.loose.includes(a)} onclick={() => toggleLoose(a)}
               title="volně: mezi dlaždicemi se smí lišit">~</button>
           {/if}
@@ -239,7 +319,8 @@
     {#if r.frame.tiles}
       <span class="lbl">neúplné</span>
       <div class="ctl">
-        <label><input type="checkbox" bind:checked={st.recipe.time.complete} /> vynechat snímky s prázdnou dlaždicí</label>
+        <label><input type="checkbox" bind:checked={st.recipe.time.complete} />
+          {paged ? 'vynechat sloupce, kterým v některém řádku chybí obrázek' : 'vynechat snímky s prázdnou dlaždicí'}</label>
       </div>
     {/if}
 
@@ -316,7 +397,7 @@
       video na
       <select value={r.output.per[0] || ''} onchange={(e) => addAxis(e.currentTarget.value, e.currentTarget.value ? 'per' : '')}>
         <option value="">—</option>
-        {#each AXES.filter((a) => a !== r.frame.tiles) as a}<option value={a}>{axisName(a)}</option>{/each}
+        {#each AXES.filter((a) => a !== r.frame.tiles && a !== r.frame.rows) as a}<option value={a}>{axisName(a)}</option>{/each}
       </select>
       formát
       <select bind:value={st.recipe.output.size}>

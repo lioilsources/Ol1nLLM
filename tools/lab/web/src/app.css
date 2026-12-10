@@ -113,7 +113,17 @@ main > * { padding: 12px 14px; border-right: 1px solid var(--line); overflow: au
 .tile { position: absolute; padding: 0; border: none; background: none; }
 .tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .tile.empty { border: 1px solid #3c3c40; }
-.caption { position: absolute; text-align: center; color: #d2d2d2; font-family: var(--sans); line-height: 1.22; overflow: hidden; white-space: nowrap; }
+/* paged grids: a wave flips tiles one by one, lanes of a wall scroll */
+.layer.top.wave { animation: none; background: transparent; }
+.layer.top.wave .title { background: #28282c; }
+.flip { animation: flipin 1ms linear both; }
+@keyframes flipin { from { opacity: 0; } to { opacity: 1; } }
+.lane { position: absolute; overflow: hidden; }
+.lane-in { position: absolute; inset: 0; transform: var(--from); }
+.lane-in.run { animation: lane var(--dur) linear forwards; }
+@keyframes lane { from { transform: var(--from); } to { transform: var(--to); } }
+.caption { position: absolute; text-align: center; color: #d2d2d2; font-family: var(--sans); line-height: 1.22; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.caption div { overflow: hidden; text-overflow: ellipsis; }
 .caption div + div { color: #a0a0a0; }
 .title { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; background: #28282c; border-radius: 6px; font-family: var(--sans); font-weight: 600; line-height: 1.22; padding: 0 8px; overflow: hidden; }
 .labelbox { position: absolute; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.6); border-radius: 6px; padding: 4px 10px; text-align: center; font-family: var(--sans); font-weight: 600; line-height: 1.22; }

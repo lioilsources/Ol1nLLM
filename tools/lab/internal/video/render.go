@@ -293,15 +293,24 @@ func renderPart(ctx context.Context, ff string, comp *Composer, sb *Storyboard, 
 		if span > 0 {
 			phase = float64(k-starts[i]) / float64(span)
 		}
-		if i+1 < n && f > 0 && phase > 1-f {
+		switch {
+		case IsScroll(l.Motion):
+			// The lanes travel one step per slide; slides join seamlessly.
+			ScrollFrame(mix, cur, 3, l, phase)
+			out = mix
+		case i+1 < n && f > 0 && phase > 1-f:
 			if nxt == nil {
 				var err error
 				if nxt, err = get(i + 1); err != nil {
 					return fail(err)
 				}
 			}
-			a := int((phase - (1 - f)) / f * 256)
-			blend(mix, cur, nxt, a)
+			if IsWave(l.Motion) {
+				copy(mix, cur)
+				WaveFrame(mix, nxt, 3, l, (phase-(1-f))/f)
+			} else {
+				blend(mix, cur, nxt, int((phase-(1-f))/f*256))
+			}
 			out = mix
 		}
 		if _, err := w.Write(out); err != nil {

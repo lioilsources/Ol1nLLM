@@ -22,6 +22,9 @@ Sepsáno 2026-11-26 po průzkumu kódu a po sérii videí vyrobených ručně
 > `select.min_reaction`, varianty tempa ve studiu; studio na `/video/` (Svelte, API
 > `video_api.go`), zkratka `/video/#run=…&template=…`; z M4 je hotový žebřík párování
 > (`pair: exact | kind | order`) i skóre shody — byl potřeba už pro paritu.
+> 2026-12-10: stránkované mřížky ze `strobe.py` (pás, matice model × styl,
+> stěna s pohybem řad/sloupců a vlnami) jako `frame.page` / `frame.rows` /
+> `frame.motion` a šablony Pás, Matice, Stěna — viz tools/lab/README.md.
 > Paritní čísla §12 plán reprodukuje všechna (počty snímků, videí i délky);
 > `make_video.py` a `make stylemap-video` jsou pryč. Co vyšlo jinak, než plán
 > čekal:
