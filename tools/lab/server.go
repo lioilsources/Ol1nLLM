@@ -62,7 +62,15 @@ func serve(env *Env, port int, open, forceDry bool) error {
 	mux.HandleFunc("/api/runs/", s.guard(s.handleRun))
 	mux.HandleFunc("/media/", s.guard(s.handleMedia))
 	mux.HandleFunc("/video/", s.guard(s.handleStudio))
-	newVideoAPI(filepath.Join(env.RepoRoot, "build", "lab")).routes(mux, s.guard)
+	va := newVideoAPI(filepath.Join(env.RepoRoot, "build", "lab"))
+	va.estimator = func() (*Manifest, map[string]float64) {
+		man, err := s.registries()
+		if err != nil {
+			return nil, nil
+		}
+		return man, s.timings()
+	}
+	va.routes(mux, s.guard)
 
 	addr := fmt.Sprintf("127.0.0.1:%d", port)
 	ln, err := net.Listen("tcp", addr)

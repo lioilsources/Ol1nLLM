@@ -35,6 +35,8 @@ func videoCLI(env *Env, args []string) error {
 		return videoPlanCLI(labDir, args[1:])
 	case "render":
 		return videoRenderCLI(labDir, args[1:])
+	case "fill":
+		return videoFillCLI(labDir, args[1:])
 	case "beats":
 		return videoBeatsCLI(labDir, args[1:])
 	case "pack":
@@ -64,6 +66,9 @@ func videoUsage() {
   lab video render recept.yaml [--only jméno-01,jméno-02] [--out DIR] [--draft]
         MP4 do build/lab/_video/<jméno>/ (s receptem a souhrnem scénáře);
         --draft kreslí z náhledů 320 px — rychlý koncept, ne výsledek
+  lab video fill (--runs a,b | --family BĚH) [--where osa=hodnota …] [--json]
+        „Doplň díry“: které kombinace model × styl × scéna chybí, ze kterého běhu
+        je dokreslit, kolik buněk — nic nespouští, běh se zakládá ve studiu
   lab video beats skladba.mp3 [--bpm 126] [--json]
         tempo, beaty a breakdowny skladby — to, na co time.sync stříhá
   lab video pack recept.yaml [--only jméno-01,…] [--out soubor.beatpack] [--width 720] [--quality 82] [--draft]
@@ -741,5 +746,57 @@ func videoBeatsCLI(labDir string, args []string) error {
 		strip.WriteRune([]rune(" ▁▂▃▄▅▆▇█")[min(8, int(s*5))])
 	}
 	fmt.Printf("  kopák po taktech: %s\n", strip.String())
+	return nil
+}
+
+func videoFillCLI(labDir string, args []string) error {
+	fs := flag.NewFlagSet("video fill", flag.ExitOnError)
+	pf := addPoolFlags(fs)
+	asJSON := fs.Bool("json", false, "JSON (i se specem běhu)")
+	if extra := parseArgs(fs, args); len(extra) > 0 {
+		return fmt.Errorf("nečekaný argument %q", extra[0])
+	}
+	pool, err := pf.pool(labDir)
+	if err != nil {
+		return err
+	}
+	var man *Manifest
+	if m, err := ReadManifest(filepath.Join(labDir, "_registry", "wf", "manifest.json")); err == nil {
+		man = m
+	}
+	timings := map[string]float64{}
+	if data, err := os.ReadFile(filepath.Join(labDir, "timings.json")); err == nil {
+		_ = json.Unmarshal(data, &timings)
+	}
+	plan, err := planFill(pool, man, timings)
+	if err != nil {
+		return err
+	}
+	if *asJSON {
+		return printJSON(plan)
+	}
+	fmt.Printf("má %d z %d kombinací, chybí %d\n", plan.Have, plan.Want, plan.Holes)
+	if plan.Holes == 0 {
+		return nil
+	}
+	if plan.Template != "" {
+		fmt.Printf("šablona: %s (%s)\n", plan.Template, plan.Title)
+	}
+	fmt.Printf("dokreslí: %d (%d modelů, %d stylů, %d scén)\n", plan.Fillable, len(plan.Models), plan.Styles, plan.Scenes)
+	for _, sk := range plan.Skipped {
+		fmt.Printf("  šablonou být nemůže: %s\n", sk)
+	}
+	for why, n := range plan.Unfillable {
+		fmt.Printf("  nejde %d: %s\n", n, why)
+	}
+	if e := plan.Estimate; e != nil {
+		fmt.Printf("odhad: %d buněk, ~%.0f min\n", e.Cells, e.EstMinutes)
+		for _, b := range e.Blockers {
+			fmt.Printf("  blokuje: %s\n", b)
+		}
+		for _, w := range e.Warnings {
+			fmt.Printf("  pozor: %s\n", w)
+		}
+	}
 	return nil
 }

@@ -709,6 +709,10 @@ kód `internal/video` (bez HTTP a `Env`), příkazy `video_cli.go`.
   *3 Skladba* nabídne role os i šablony s popisem.
 - **Pořadí**: řádek *pořadí* u každé osy času (picker / rok / abeceda /
   běh / **plynule**) a u plynulého pořadí o kolik klesl skok mezi snímky.
+- **Doplň díry** (pod maticí v *2 Pokrytí*): kolik kombinací model × styl
+  × scéna chybí, ze kterého běhu je dokreslit a odhad buněk a hodin GPU.
+  **Připravit běh** uloží spec a ukáže příkaz pro SPARK broker; studio samo
+  nic nespouští (viz „Doplň díry“ níž).
 - **Do hudby**: v řádku *tempo* místo „pevné tempo“ vyber skladbu
   z `build/lab/_video/_audio/` (viz `time.sync` níž). Objeví se řádek
   *do hudby* (snímek na dobu / osminu / takt, od kolikáté sekundy, breakdown,
@@ -737,6 +741,8 @@ lab video render r.yaml [--only jméno-03] [--draft]    # MP4 do build/lab/_vide
 lab video beats  _video/_audio/techno.mp3 [--bpm 126]  # tempo, doby, breakdowny skladby (time.sync)
 make lab-video RECIPE=r.yaml                           # totéž z kořene repa
 lab video pack   r.yaml [--only jméno-03] [--width 720] # .beatpack pro Beat přehrávač v appce
+lab video fill   --family <běh> [--where model=…]      # díry: co chybí, z čeho, kolik buněk a minut
+lab run --spec build/lab/_video/fill/<soubor>.json     # spustí uložený spec (přes sparkctl exec)
 ```
 
 Přepínače smí stát i za souborem. `--draft` kreslí z náhledů 320 px (rychlý
@@ -964,6 +970,28 @@ lab video pack r.yaml                      # všechny díly
 make lab-video-pack RECIPE=r.yaml ONLY=stroboskop-01 WIDTH=540
 open build/lab/_video/<jméno>/             # .beatpack AirDropem do telefonu
 ```
+
+### Doplň díry (`lab video fill`)
+
+Každý běh kreslil jiné styly, takže úplných snímků je málo. Žebřík párování
+to jen obchází; skutečná oprava je dokreslit, co chybí.
+
+- **Co je díra.** V rámci každé flow × prefixu × postavy, kterou běhy mají,
+  se čeká každý model × každý styl × každá scéna z výběru (výběr ve
+  *2 Pokrytí* platí: odškrtnutý model se nedoplňuje). Co nemá obrázek, je díra.
+- **Šablona.** Spec se zkopíruje z běhu výběru, který umí dokreslit nejvíc
+  děr (shoda se dělí nově vzniklým). Odtud se převezme seed, negativ,
+  předloha, LoRA, postavy i `prompt-bodies.json`, takže nové obrázky mají
+  stejné nastavení jako staré. Zúží se modely, styly a flow a `only` vyjmenuje
+  přesně chybějící buňky. Dump vyrobí celý součin, `keepOnly` v manifestu
+  nechá jen díry a fotky pozice, na kterých stojí.
+- **Co nejde.** Scéna, kterou promptový soubor šablony nemá, cizí prefix nebo
+  postava a flow, kterou šablona nejela. Studio ukáže počet podle důvodu.
+  Běhy s prompty psanými do pole (bez scén) a se sweepem nedoplní vůbec.
+- **Spuštění.** GPU jde jen přes broker, proto studio jen uloží spec do
+  `build/lab/_video/fill/` a dá příkaz `sparkctl exec ol1nllm comfyui <min> …
+  -- go run . run --spec …`. Minuty jsou odhad × 1,3 + 15. Po doběhu ↻ nahoře
+  načte nový běh a díry v pokrytí zmizí.
 
 ### Index a cache
 

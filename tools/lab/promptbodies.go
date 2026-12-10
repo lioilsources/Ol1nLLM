@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -103,6 +104,18 @@ func ParsePromptBodies(path string) ([]PromptBody, error) {
 
 func parsePromptBodies(data []byte, name string) ([]PromptBody, error) {
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")) // Excel's BOM
+	// A run's own prompt-bodies.json (what DumpEnv writes): „Doplň díry“
+	// replays the exact bodies an earlier run drew from.
+	if t := bytes.TrimSpace(data); len(t) > 0 && t[0] == '[' {
+		var out []PromptBody
+		if err := json.Unmarshal(t, &out); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		if len(out) == 0 {
+			return nil, fmt.Errorf("%s: prázdný soubor", name)
+		}
+		return out, nil
+	}
 	if looksLikePromptCSV(data, name) {
 		return parsePromptCSV(data, name)
 	}

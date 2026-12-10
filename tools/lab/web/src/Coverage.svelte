@@ -68,6 +68,43 @@
     st.recipe.select[tiles] = { only: [...s.values] };
   }
 
+  // „Doplň díry“: which combinations are missing and the lab run that draws
+  // them. The studio starts nothing — GPU goes through the SPARK broker, so it
+  // saves the spec and hands over the command.
+  let fill = $state(null);
+  let fillBusy = $state(false);
+  let saved = $state(null);
+  let copied = $state(false);
+  async function planFill(save) {
+    fillBusy = true;
+    copied = false;
+    try {
+      const r = recipeJSON();
+      const res = await post('/api/video/fill', { source: r.source, select: r.select, save });
+      if (save) {
+        saved = res;
+        fill = res.plan;
+      } else {
+        saved = null;
+        fill = res;
+      }
+    } catch (e) {
+      fill = { error: e.message };
+      saved = null;
+    } finally {
+      fillBusy = false;
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(saved.command);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+  const hours = (min) => (min >= 90 ? `${(min / 60).toFixed(1).replace('.', ',')} h` : `${Math.round(min)} min`);
+
   const stats = $derived(st.plan?.storyboard?.stats);
   const match = $derived(stats?.match || {});
   const matchTotal = $derived((match.exact || 0) + (match.kind || 0) + (match.order || 0));
@@ -150,5 +187,45 @@
       </tbody>
     </table>
     <p class="hint">Striktně = stejný prompt i styl. Volně = stejný prompt, styl se smí lišit (mix). Klik nastaví dlaždice.</p>
+  {/if}
+
+  <div class="row">
+    <button onclick={() => planFill(false)} disabled={!cov || fillBusy}>{fillBusy && !saved ? 'počítám…' : 'Doplň díry'}</button>
+    <span class="hint">které kombinace model × styl × scéna chybí a kolik by stálo je dokreslit</span>
+  </div>
+  {#if fill?.error}<p class="bad">{fill.error}</p>{/if}
+  {#if fill && !fill.error}
+    <div class="fill">
+      <p>Má <b>{fill.have}</b> z {fill.want} kombinací, chybí <b>{fill.holes}</b>.</p>
+      {#if fill.holes}
+        {#if fill.fillable}
+          <p>
+            Dokreslí <b>{fill.fillable}</b>: {fill.models.length} modelů × {fill.styles} stylů × {fill.scenes} scén
+            (jen chybějící), nastavení z běhu <code>{fill.template}</code>{#if fill.title} „{fill.title}“{/if}.
+          </p>
+        {/if}
+        {#each Object.entries(fill.unfillable || {}) as [why, n]}
+          <p class="dim">nejde {n}: {why}</p>
+        {/each}
+        {#if fill.estimate}
+          <p>Odhad: <b>{fill.estimate.cells}</b> buněk, <b>~{hours(fill.estimate.estMinutes)}</b> GPU.</p>
+          {#each fill.estimate.blockers as b}<p class="bad">{b}</p>{/each}
+          {#each fill.estimate.warnings as w}<p class="dim">pozor: {w}</p>{/each}
+        {/if}
+        {#if fill.fillable && !fill.estimate?.blockers?.length}
+          <div class="row">
+            <button onclick={() => planFill(true)} disabled={fillBusy}>Připravit běh</button>
+            <span class="hint">uloží spec a dá příkaz pro SPARK broker; spouštíš ho ty</span>
+          </div>
+        {/if}
+        {#if saved}
+          <pre class="cmd">{saved.command}</pre>
+          <div class="row">
+            <button onclick={copy}>{copied ? 'zkopírováno' : 'Kopírovat příkaz'}</button>
+            <span class="hint">v terminálu v kořeni repa; nové obrázky se ve studiu objeví po ↻ nahoře</span>
+          </div>
+        {/if}
+      {/if}
+    </div>
   {/if}
 </section>

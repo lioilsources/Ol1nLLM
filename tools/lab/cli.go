@@ -53,8 +53,12 @@ func runCLI(env *Env, args []string) error {
 	dry := fs.Bool("dry", false, "nanečisto, bez ComfyUI")
 	noBaseline := fs.Bool("no-baseline", false, "vynechat buňku bez stylu")
 	noStyles := fs.Bool("no-styles", false, "jen baseline (bez stylu) — prázdné --styles jinak znamená celý registr")
+	specFile := fs.String("spec", "", "spec.json běhu (např. z „Doplň díry“ ve studiu) — ostatní volby se pak nečtou")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *specFile != "" {
+		return runSpecCLI(env, *specFile, *out)
 	}
 	var strength *float64
 	fs.Visit(func(f *flag.Flag) {
@@ -643,4 +647,42 @@ func isRunDir(base string, e os.DirEntry) bool {
 	}
 	st, err := os.Stat(filepath.Join(base, e.Name()))
 	return err == nil && st.IsDir()
+}
+
+// runSpecCLI runs a spec as written: the studio's „Doplň díry“ saves one, and
+// the run goes through `sparkctl exec … -- lab run --spec`, so the broker
+// knows about the GPU time.
+func runSpecCLI(env *Env, path, out string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var spec Spec
+	if err := json.Unmarshal(data, &spec); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	if man, err := ReadManifest(filepath.Join(env.RepoRoot, "build", "lab", "_registry", "wf", "manifest.json")); err == nil {
+		if est := spec.Estimate(man, nil); len(est.Blockers) > 0 {
+			return fmt.Errorf("spec nejde spustit: %s", strings.Join(est.Blockers, " · "))
+		}
+	}
+	dir := out
+	if dir == "" {
+		dir = filepath.Join(env.RepoRoot, "build", "lab", time.Now().Format("20060102-150405"))
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	if err := spec.resolvePose(env); err != nil {
+		return err
+	}
+	run := NewRun(env, dir, &spec)
+	stop := followInTerminal(run)
+	defer stop()
+	if err := run.Dump(); err != nil {
+		return err
+	}
+	run.Generate()
+	fmt.Println("▸ hotovo:", dir)
+	return nil
 }
