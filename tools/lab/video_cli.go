@@ -57,7 +57,7 @@ func videoUsage() {
         [--where osa=hodnota …] [--json]
         které modely dát vedle sebe: úplné snímky striktně (stejný prompt i styl)
         a volně (stejný prompt, každý model svůj styl)
-  lab video new (--runs a,b | --family BĚH) --template stroboskop|prulet|platno|mix [--name N] > recept.yaml
+  lab video new (--runs a,b | --family BĚH) --template stroboskop|prulet|platno|mix|pas|matice|stena [--name N] > recept.yaml
         kostra receptu se všemi osami, které běhy mají
   lab video plan recept.yaml [--slides] [--json]
         scénář: snímky, videa, délky, co vypadlo a proč — nic nerenderuje
@@ -366,7 +366,7 @@ func printJSON(v any) error {
 func videoNewCLI(labDir string, args []string) error {
 	fs := flag.NewFlagSet("video new", flag.ExitOnError)
 	pf := addPoolFlags(fs)
-	tmpl := fs.String("template", "platno", "stroboskop | prulet | platno | mix")
+	tmpl := fs.String("template", "platno", "stroboskop | prulet | platno | mix | pas | matice | stena")
 	name := fs.String("name", "", "jméno videa (výchozí podle šablony)")
 	if extra := parseArgs(fs, args); len(extra) > 0 {
 		return fmt.Errorf("nečekaný argument %q", extra[0])
@@ -455,7 +455,16 @@ func printStoryboard(sb *video.Storyboard, withSlides bool) {
 	r := sb.Recipe
 	l := sb.Layout
 	frame := "jeden obrázek"
-	if r.Frame.Tiles != "" && l != nil {
+	if l != nil && l.Page {
+		axes := video.AxisName(r.Frame.Tiles)
+		if r.Frame.Rows != "" {
+			axes = video.AxisName(r.Frame.Rows) + " × " + axes
+		}
+		frame = fmt.Sprintf("stránka %d×%d %s (obrázek %d px)", l.Rows, l.Cols, axes, l.TileW)
+		if l.Motion != "" {
+			frame += ", pohyb " + l.Motion
+		}
+	} else if r.Frame.Tiles != "" && l != nil {
 		frame = fmt.Sprintf("%d dlaždic %s (%d×%d, obrázek %d px)", len(sb.Tiles), video.AxisName(r.Frame.Tiles),
 			l.Cols, l.Rows, l.TileW)
 	}
@@ -471,6 +480,9 @@ func printStoryboard(sb *video.Storyboard, withSlides bool) {
 			n += " (volně)"
 		}
 		axes = append(axes, n)
+	}
+	if len(axes) == 0 {
+		axes = []string{"—"}
 	}
 	fmt.Printf("  čas: %s", strings.Join(axes, " → "))
 	if len(r.Output.Per) > 0 {

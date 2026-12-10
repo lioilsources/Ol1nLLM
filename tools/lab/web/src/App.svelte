@@ -17,6 +17,9 @@
     out.select = r.select || {};
     out.frame = { ...d.frame, ...(r.frame || {}) };
     out.frame.captions = r.frame?.captions?.mode ? r.frame.captions : { mode: 'none' };
+    out.frame.page = r.frame?.page || { rows: 0, cols: 0 };
+    out.frame.rows = r.frame?.rows || '';
+    out.frame.motion = r.frame?.motion || '';
     out.time = { ...d.time, ...(r.time || {}) };
     out.time.axes = out.time.axes || [];
     out.time.loose = out.time.loose || [];

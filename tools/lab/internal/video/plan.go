@@ -157,6 +157,9 @@ func Plan(col *Collection, r Recipe) (*Storyboard, error) {
 	if r.Frame.Tiles != "" {
 		hasRole[r.Frame.Tiles] = true
 	}
+	if r.Frame.Rows != "" {
+		hasRole[r.Frame.Rows] = true
+	}
 	for _, a := range r.Output.Per {
 		hasRole[a] = true
 	}
@@ -171,7 +174,7 @@ func Plan(col *Collection, r Recipe) (*Storyboard, error) {
 				hasRole[a] = true
 			}
 		}
-		if len(timeAxes) == 0 {
+		if len(timeAxes) == 0 && !hasRole[AxStyle] {
 			timeAxes = []string{AxStyle}
 		}
 		sb.Recipe.Time.Axes = timeAxes
@@ -223,8 +226,9 @@ func Plan(col *Collection, r Recipe) (*Storyboard, error) {
 	}
 
 	// Tiles: fixed slots for the whole video, in the axis' order.
+	paged := !r.Frame.Page.IsZero()
 	var slots []string
-	if r.Frame.Tiles != "" {
+	if r.Frame.Tiles != "" && !paged {
 		slots = ord.sorted(r.Frame.Tiles, pool.Values(r.Frame.Tiles))
 		sb.Tiles = pool.labelled(r.Frame.Tiles, slots)
 		if r.Frame.Reference {
@@ -240,9 +244,14 @@ func Plan(col *Collection, r Recipe) (*Storyboard, error) {
 	for _, pk := range perKeys {
 		pics := perGroups[pk]
 		var slides []Slide
-		if r.Frame.Tiles == "" {
+		switch {
+		case paged:
+			var dropped int
+			slides, dropped = gridSlides(pool, ord, pics, r, strictAxes)
+			sb.Stats.Dropped["incomplete"] += dropped
+		case r.Frame.Tiles == "":
 			slides = singleSlides(pool, ord, pics, timeAxes)
-		} else {
+		default:
 			slides = tileSlides(pool, ord, pics, r, slots, strictAxes, r.Time.Loose)
 			if r.Frame.Reference {
 				for i := range slides {
@@ -250,7 +259,7 @@ func Plan(col *Collection, r Recipe) (*Storyboard, error) {
 				}
 			}
 		}
-		if *r.Time.Complete && r.Frame.Tiles != "" {
+		if *r.Time.Complete && r.Frame.Tiles != "" && !paged {
 			kept := slides[:0]
 			for _, s := range slides {
 				full := true
@@ -314,7 +323,11 @@ func Plan(col *Collection, r Recipe) (*Storyboard, error) {
 				"%s má %.0f s — YouTube Shorts a Reels berou nejvýš 180 s (output.split)", v.Name, v.Seconds))
 		}
 	}
-	if w, h, err := ParseSize(r.Output.Size); err == nil {
+	if w, h, err := ParseSize(r.Output.Size); err == nil && paged {
+		l := ComputeGridLayout(w, h, r.Frame.Page.Rows, r.Frame.Page.Cols, sb.Aspect, r.Frame.Title != "none",
+			captionLines(sb), r.Frame.Motion)
+		sb.Layout = &l
+	} else if err == nil {
 		l := ComputeLayout(w, h, len(sb.Tiles), int(r.Frame.Cols), sb.Aspect, r.Frame.Title != "none",
 			captionLines(sb), r.Frame.Tiles != "")
 		sb.Layout = &l
@@ -640,6 +653,191 @@ func tileSlides(p *Pool, o *orderer, pics []Pic, r Recipe, slots, strict, loose 
 	return out
 }
 
+// gridSlides pages a fixed rows×cols grid (frame.page) through the values
+// of the tile axes, per group of the strict time axes. Without frame.rows
+// the column axis fills the page row by row. Still and wave grids: row
+// blocks outside, column pages inside; a last page wraps round to the first
+// values only when the axis has more than one page. Scrolling grids: one
+// slide per tile step of the loop (motion rows: rows travel through the
+// column values; cols: columns through the row values), lanes wrap. With
+// time.complete, column values missing a picture in some row are left out;
+// the second result counts them.
+func gridSlides(p *Pool, o *orderer, pics []Pic, r Recipe, strict []string) ([]Slide, int) {
+	colAx, rowAx := r.Frame.Tiles, r.Frame.Rows
+	R, C := r.Frame.Page.Rows, r.Frame.Page.Cols
+	motion := r.Frame.Motion
+	groups := groupBy(pics, func(pic Pic) string { return joinValues(p, pic, strict) })
+	keys := o.sortedKeys(strict, groups)
+	var out []Slide
+	dropped := 0
+	for _, gk := range keys {
+		g := groups[gk]
+		cell := map[string]Pic{}
+		var colVals, rowVals []string
+		seenC, seenR := map[string]bool{}, map[string]bool{}
+		for _, pic := range g {
+			cv, rv := p.Value(pic, colAx), ""
+			if rowAx != "" {
+				rv = p.Value(pic, rowAx)
+			}
+			if !seenC[cv] {
+				seenC[cv] = true
+				colVals = append(colVals, cv)
+			}
+			if !seenR[rv] {
+				seenR[rv] = true
+				rowVals = append(rowVals, rv)
+			}
+			if _, ok := cell[rv+"\x1f"+cv]; !ok {
+				cell[rv+"\x1f"+cv] = pic
+			}
+		}
+		colVals = o.sorted(colAx, colVals)
+		if rowAx != "" {
+			rowVals = o.sorted(rowAx, rowVals)
+		}
+		if *r.Time.Complete {
+			kept := colVals[:0]
+			for _, cv := range colVals {
+				full := true
+				for _, rv := range rowVals {
+					_, ok := cell[rv+"\x1f"+cv]
+					full = full && ok
+				}
+				if full {
+					kept = append(kept, cv)
+				} else {
+					dropped++
+				}
+			}
+			colVals = kept
+		}
+		N, M := len(colVals), len(rowVals)
+		if N == 0 {
+			continue
+		}
+		ref := func(rv, cv string) *TileRef {
+			if pic, ok := cell[rv+"\x1f"+cv]; ok {
+				return tileRef(pic)
+			}
+			return nil
+		}
+		// at: value k of vals on a page of size per; wraps only when the
+		// axis has more than one page.
+		at := func(vals []string, k, per int) (string, bool) {
+			if k >= len(vals) && len(vals) <= per {
+				return "", false
+			}
+			return vals[k%len(vals)], true
+		}
+		mod := func(a, n int) int { return ((a % n) + n) % n }
+		base := keyOf(p, g[0], strict)
+		emit := func(tiles []*TileRef, block int) {
+			s := Slide{Key: copyKey(base), Tiles: tiles, unit: gk + "\x1e" + fmt.Sprint(block)}
+			uniformKey(s.Key, tiles)
+			out = append(out, s)
+		}
+		switch {
+		case motion == MotionRows:
+			// Lanes are rows (row values, wrapping); each travels through every column value.
+			lanes := 1
+			if rowAx != "" {
+				lanes = R
+			}
+			for b := 0; b*lanes < M; b++ {
+				for i := 0; i < N; i++ {
+					tiles := make([]*TileRef, R*(C+1))
+					for ri := 0; ri < R; ri++ {
+						rv := rowVals[(b*lanes+ri)%M]
+						for j := 0; j <= C; j++ {
+							k := i + j // even rows move left
+							if ri%2 == 1 {
+								k = -i + j - 1 // odd rows move right
+							}
+							tiles[ri*(C+1)+j] = ref(rv, colVals[mod(k, N)])
+						}
+					}
+					emit(tiles, b)
+				}
+			}
+		case motion == MotionCols:
+			// Lanes are columns (column values, wrapping); each travels through every row value.
+			for b := 0; b*C < N; b++ {
+				for i := 0; i < M; i++ {
+					tiles := make([]*TileRef, (R+1)*C)
+					for ri := 0; ri <= R; ri++ {
+						for c := 0; c < C; c++ {
+							k := i + ri // even columns move up
+							if c%2 == 1 {
+								k = -i + ri - 1 // odd columns move down
+							}
+							tiles[ri*C+c] = ref(rowVals[mod(k, M)], colVals[(b*C+c)%N])
+						}
+					}
+					emit(tiles, b)
+				}
+			}
+		case rowAx == "":
+			per := R * C
+			for pg := 0; pg*per < N; pg++ {
+				tiles := make([]*TileRef, per)
+				for k := range tiles {
+					if cv, ok := at(colVals, pg*per+k, per); ok {
+						tiles[k] = ref("", cv)
+					}
+				}
+				emit(tiles, pg)
+			}
+		default:
+			for b := 0; b*R < M; b++ {
+				for pg := 0; pg*C < N; pg++ {
+					tiles := make([]*TileRef, R*C)
+					for ri := 0; ri < R; ri++ {
+						rv, ok := at(rowVals, b*R+ri, R)
+						if !ok {
+							continue
+						}
+						for c := 0; c < C; c++ {
+							if cv, ok := at(colVals, pg*C+c, C); ok {
+								tiles[ri*C+c] = ref(rv, cv)
+							}
+						}
+					}
+					emit(tiles, b)
+				}
+			}
+		}
+	}
+	return out, dropped
+}
+
+// uniformKey adds model and style to a slide key when every tile shares
+// them, so frame.title: model works over a strip of one model.
+func uniformKey(key map[string]string, tiles []*TileRef) {
+	for _, a := range []string{AxModel, AxStyle} {
+		v, same := "", true
+		for _, t := range tiles {
+			if t == nil {
+				continue
+			}
+			x := t.Model
+			if a == AxStyle {
+				x = t.Style
+			}
+			if v == "" {
+				v = x
+			} else if v != x {
+				same = false
+			}
+		}
+		if same && v != "" {
+			if _, ok := key[a]; !ok {
+				key[a] = v
+			}
+		}
+	}
+}
+
 func copyKey(k map[string]string) map[string]string {
 	out := make(map[string]string, len(k))
 	for a, v := range k {
@@ -835,6 +1033,9 @@ func titleCaptions(p *Pool, r *Recipe, s *Slide, timeAxes []string) {
 	case "auto":
 		if tiles != "" {
 			axes = append([]string{tiles}, r.Time.Loose...)
+			if r.Frame.Rows != "" {
+				axes = append([]string{r.Frame.Rows}, axes...)
+			}
 		} else {
 			axes = []string{AxStyle, AxModel}
 		}

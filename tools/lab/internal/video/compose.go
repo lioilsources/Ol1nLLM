@@ -8,9 +8,11 @@ import (
 	"image/draw"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	xdraw "golang.org/x/image/draw"
+	"golang.org/x/image/font"
 )
 
 // textMu serialises text drawing: font.Face is not safe for concurrent use.
@@ -36,6 +38,131 @@ type Composer struct {
 	// Thumbs draws from the 320 px thumbnails instead of the originals (quick
 	// drafts and tests).
 	Thumbs bool
+
+	// Paged grids show each picture on many slides (a scrolling wall on
+	// cols+1 of them): their scaled tiles are kept.
+	mu    sync.Mutex
+	tiles map[string]*image.RGBA
+}
+
+// scaledTile is t drawn to fit a w×h box on the background, cached.
+func (c *Composer) scaledTile(t *TileRef, w, h int) (*image.RGBA, error) {
+	key := fmt.Sprintf("%s|%d|%d|%v", t.Img, w, h, c.Thumbs)
+	c.mu.Lock()
+	img, ok := c.tiles[key]
+	c.mu.Unlock()
+	if ok {
+		return img, nil
+	}
+	src, err := c.load(t)
+	if err != nil {
+		return nil, err
+	}
+	img = image.NewRGBA(image.Rect(0, 0, w, h))
+	draw.Draw(img, img.Bounds(), image.NewUniform(colBackground), image.Point{}, draw.Src)
+	drawContain(img, src, img.Bounds())
+	c.mu.Lock()
+	if c.tiles == nil || len(c.tiles) > 4000 {
+		c.tiles = map[string]*image.RGBA{}
+	}
+	c.tiles[key] = img
+	c.mu.Unlock()
+	return img, nil
+}
+
+// Frame is slide i as the video shows it at its start: Compose, and for a
+// scrolling grid the lanes put in place.
+func (c *Composer) Frame(i int) (*image.RGBA, error) {
+	img, err := c.Compose(i)
+	if err != nil || !IsScroll(c.SB.Layout.Motion) {
+		return img, err
+	}
+	l := c.SB.Layout
+	out := image.NewRGBA(image.Rect(0, 0, l.W, l.H))
+	ScrollFrame(out.Pix, img.Pix, 4, l, 0)
+	return out, nil
+}
+
+// ScrollFrame writes the frame of a scrolling grid at phase 0..1 of its
+// slide into dst (W×H) from the slide's canvas src (ExtW×ExtH), bpp bytes a
+// pixel: everything outside the grid as it is, each lane shifted by phase
+// steps — even rows left / columns up, odd rows right / columns down.
+func ScrollFrame(dst, src []byte, bpp int, l *Layout, phase float64) {
+	ew, _ := l.Canvas()
+	ds, ss := l.W*bpp, ew*bpp
+	for y := 0; y < l.H; y++ {
+		copy(dst[y*ds:(y+1)*ds], src[y*ss:y*ss+ds])
+	}
+	g := l.Grid
+	if g == nil {
+		return
+	}
+	// The extra lane tiles sit just outside the grid: blank them there.
+	bg := []byte{colBackground.R, colBackground.G, colBackground.B, 255}[:bpp]
+	fill := func(x0, y0, x1, y1 int) {
+		for y := max(0, y0); y < min(l.H, y1); y++ {
+			for x := max(0, x0); x < min(l.W, x1); x++ {
+				copy(dst[y*ds+x*bpp:], bg)
+			}
+		}
+	}
+	switch l.Motion {
+	case MotionRows:
+		fill(g.X+g.W, g.Y, l.W, g.Y+g.H+l.StepY)
+	case MotionCols:
+		fill(g.X, g.Y+g.H, g.X+g.W+l.StepX, l.H)
+	}
+	shift := func(lane, step int) int {
+		if lane%2 == 0 {
+			return int(phase * float64(step))
+		}
+		return int((1 - phase) * float64(step))
+	}
+	switch l.Motion {
+	case MotionRows:
+		for r := 0; r < l.Rows; r++ {
+			off := shift(r, l.StepX)
+			y0, y1 := g.Y+r*l.StepY, min(g.Y+(r+1)*l.StepY, g.Y+g.H)
+			for y := y0; y < y1; y++ {
+				d := y*ds + g.X*bpp
+				sx := y*ss + (g.X+off)*bpp
+				copy(dst[d:d+g.W*bpp], src[sx:sx+g.W*bpp])
+			}
+		}
+	case MotionCols:
+		for c := 0; c < l.Cols; c++ {
+			off := shift(c, l.StepY)
+			x0, x1 := g.X+c*l.StepX, min(g.X+(c+1)*l.StepX, g.X+g.W)
+			for y := g.Y; y < g.Y+g.H; y++ {
+				d := y*ds + x0*bpp
+				sy := (y+off)*ss + x0*bpp
+				copy(dst[d:d+(x1-x0)*bpp], src[sy:sy+(x1-x0)*bpp])
+			}
+		}
+	}
+}
+
+// WaveFrame copies into dst (a frame of the current slide) the cells of
+// next that the flip wave has reached (Layout.Wave < reached), picture and
+// caption, bpp bytes a pixel.
+func WaveFrame(dst, next []byte, bpp int, l *Layout, reached float64) {
+	stride := l.W * bpp
+	for k, at := range l.Wave {
+		if at >= reached || k >= len(l.Tiles) {
+			continue
+		}
+		b := l.Tiles[k]
+		r := b.Pic
+		bottom := r.Y + r.H
+		if b.Caption != nil {
+			bottom = b.Caption.Y + b.Caption.H
+		}
+		x0, x1 := max(0, r.X), min(l.W, r.X+r.W)
+		for y := max(0, r.Y); y < min(l.H, bottom); y++ {
+			i := y*stride + x0*bpp
+			copy(dst[i:i+(x1-x0)*bpp], next[i:i+(x1-x0)*bpp])
+		}
+	}
 }
 
 // Compose draws slide i into a new RGBA image of the layout's size.
@@ -45,8 +172,12 @@ func (c *Composer) Compose(i int) (*image.RGBA, error) {
 		return nil, fmt.Errorf("scénář nemá rozložení")
 	}
 	s := c.SB.Slides[i]
-	dst := image.NewRGBA(image.Rect(0, 0, l.W, l.H))
+	cw, ch := l.Canvas()
+	dst := image.NewRGBA(image.Rect(0, 0, cw, ch))
 	draw.Draw(dst, dst.Bounds(), image.NewUniform(colBackground), image.Point{}, draw.Src)
+	if l.Page {
+		return c.composeGrid(dst, s)
+	}
 
 	pics := make([]image.Image, len(s.Tiles))
 	errs := make([]error, len(s.Tiles))
@@ -122,6 +253,81 @@ func (c *Composer) Compose(i int) (*image.RGBA, error) {
 		drawCaption(dst, l, *box.Caption, lines, s.Tiles[k] == nil)
 	}
 	return dst, nil
+}
+
+// composeGrid draws a paged grid: cached tiles, captions under them.
+func (c *Composer) composeGrid(dst *image.RGBA, s Slide) (*image.RGBA, error) {
+	l := c.SB.Layout
+	errs := make([]error, len(s.Tiles))
+	var wg sync.WaitGroup
+	for k, t := range s.Tiles {
+		if k >= len(l.Tiles) {
+			break
+		}
+		r := l.Tiles[k].Pic
+		rect := image.Rect(r.X, r.Y, r.X+r.W, r.Y+r.H)
+		if t == nil {
+			strokeRect(dst, rect, colEmptyTile, 2)
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			img, err := c.scaledTile(t, r.W, r.H)
+			if err != nil {
+				errs[k] = fmt.Errorf("%s: %w", t.Img, err)
+				return
+			}
+			draw.Draw(dst, rect, img, image.Point{}, draw.Src) // tiles do not overlap
+		}()
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	textMu.Lock()
+	defer textMu.Unlock()
+	if s.Title != "" && l.Title != nil {
+		drawTitle(dst, l, s.Title)
+	}
+	for k, box := range l.Tiles {
+		if box.Caption == nil || k >= len(s.Tiles) || k >= len(s.Captions) || len(s.Captions[k]) == 0 {
+			continue
+		}
+		drawGridCaption(dst, l, *box.Caption, s.Captions[k])
+	}
+	return dst, nil
+}
+
+// drawGridCaption: like drawCaption, but grid tiles are narrow — a line
+// shrinks at most to three quarters and is then cut with an ellipsis, so it
+// never runs into the next tile.
+func drawGridCaption(dst *image.RGBA, l *Layout, r Rect, lines []string) {
+	y := r.Y
+	for j, line := range lines {
+		size, col := l.CaptionSize, colCaption1
+		if j > 0 {
+			size, col = l.CaptionSize2, colCaption2
+		}
+		f := shrinkToFit(line, size, max(10, size*3/4), r.W, false)
+		line = ellipsize(f, line, r.W)
+		drawText(dst, f, r.X+(r.W-textWidth(f, line))/2, y, size, line, col)
+		y += lineHeight(size)
+	}
+}
+
+// ellipsize cuts s to maxW px with a trailing ellipsis.
+func ellipsize(f font.Face, s string, maxW int) string {
+	if textWidth(f, s) <= maxW {
+		return s
+	}
+	rs := []rune(s)
+	for len(rs) > 0 && textWidth(f, strings.TrimSpace(string(rs))+"…") > maxW {
+		rs = rs[:len(rs)-1]
+	}
+	return strings.TrimSpace(string(rs)) + "…"
 }
 
 func (c *Composer) load(t *TileRef) (image.Image, error) {

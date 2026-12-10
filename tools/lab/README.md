@@ -687,7 +687,7 @@ kód `internal/video` (bez HTTP a `Env`), příkazy `video_cli.go`.
 `http://127.0.0.1:8765/video/`. Totéž co terminál, jen s náhledem:
 
 ```
-┌ lab · video ─ [Stroboskop] [Průlet] [Plátno] [Mix] ─── jméno  otevřít…  Uložit  YAML ───────┐
+┌ lab · video ─ [Stroboskop] [Průlet] [Plátno] [Mix] [Pás] [Matice] [Stěna] ─ jméno  Uložit ─┐
 ├─ 1 ZDROJ ─────────────┬─ 2 POKRYTÍ ───────────────────────────────┬─ 4 NÁHLED ──────────────┤
 │ rodiny běhů (stejné   │ model × styl: teplotní pruh u kolika      │ rám 9:16 z náhledů běhu │
 │ prompty), zaškrtnout  │ promptů je obrázek; odškrtnutý model      │ podle téže geometrie    │
@@ -731,7 +731,7 @@ kód `internal/video` (bez HTTP a `Env`), příkazy `video_cli.go`.
 lab video index                                        # rodiny běhů (stejné prompty), modely, počty
 lab video suggest  --family <běh> --where flow=txt2img # které modely dát vedle sebe
 lab video coverage --runs a,b                          # model × styl: u kolika promptů je obrázek
-lab video new --runs a,b --template mix > r.yaml       # kostra receptu (stroboskop|prulet|platno|mix)
+lab video new --runs a,b --template mix > r.yaml       # kostra receptu (stroboskop|prulet|platno|mix|pas|matice|stena)
 lab video plan   r.yaml [--slides]                     # snímky, videa, délky, co vypadlo a proč
 lab video render r.yaml [--only jméno-03] [--draft]    # MP4 do build/lab/_video/<jméno>/
 lab video beats  _video/_audio/techno.mp3 [--bpm 126]  # tempo, doby, breakdowny skladby (time.sync)
@@ -851,6 +851,68 @@ další ~1 s.
 - **Geometrii** (`layout`) počítá plán; render (a náhled ve studiu) ji jen
   kreslí. `plan` varuje, když jsou dlaždice pod 220 px.
 
+### Pás, matice a stěna (`frame.page`, `frame.rows`, `frame.motion`)
+
+Pevná stránka ŘxS dlaždic, kterou se stránkuje přes hodnoty os dlaždic —
+model × styl z jednoho běhu bez `strobe.py`. Ve studiu *snímek → stránky*
+(osa sloupců, osa řádků, stránka ř×s, pohyb); šablony **Pás**, **Matice**,
+**Stěna**.
+
+```
+ pás (page: 1x5)          matice (rows: model,       stěna (motion: rows)    vlna (motion: snake-in)
+                          page: 4x5)
+┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐    ┌──────────────────┐
+│ [    model     ] │     │ m1 ▢ ▢ ▢ ▢ ▢     │     │ ←▢▢▢▢▢▢▢▢← m1    │    │ ■■■■■■■■         │
+│                  │     │ m2 ▢ ▢ ▢ ▢ ▢     │     │ →▢▢▢▢▢▢▢▢→ m2    │    │ ■▢▢▢▢▢▢■  ■ = už │
+│ ▢ ▢ ▢ ▢ ▢        │     │ m3 ▢ ▢ ▢ ▢ ▢     │     │ ←▢▢▢▢▢▢▢▢← m3    │    │ ■▢▢▢▢▢▢■  další  │
+│ styly 1–5, pak   │     │ m4 ▢ ▢ ▢ ▢ ▢     │     │ …  řada = model, │    │ ■■■■▢▢▢■  stránka│
+│ 6–10, … pak další│     │ styly 1–5 → 6–10 │     │ jedou její styly │    │ had dovnitř      │
+│ model            │     │ → … → m5–m8 …    │     │ dokola           │    │                  │
+└──────────────────┘     └──────────────────┘     └──────────────────┘    └──────────────────┘
+```
+
+```yaml
+# pás: jeden model na snímku, styly po pěti, pak další model
+frame: {tiles: style, page: 1x5, title: model, captions: [style]}
+time:  {axes: [model], rate: 1, fade: 0.15}
+---
+# matice: řádek = model, sloupec = styl; stránky stylů, pak další blok modelů
+frame: {tiles: style, rows: model, page: 4x5, captions: [model, style]}
+time:  {rate: 0.5, fade: 0.15}
+---
+# stěna: řady jedou (lichá doleva, sudá doprava), rate = dlaždic za vteřinu
+frame: {tiles: style, rows: model, page: 7x8, motion: rows}
+time:  {rate: 1, fade: 0}
+---
+# vlna: had překlápí dlaždice na další stránku stylů; fade = podíl snímku, kdy vlna běží
+frame: {tiles: style, rows: model, page: 7x8, motion: snake-in}
+time:  {rate: 0.4, fade: 0.8}
+```
+
+- `frame.tiles` je osa sloupců, `frame.rows` osa řádků — obě jsou role
+  (pravidlo rolí platí, model v `rows` už nesmí do `time.axes`). Bez `rows`
+  plní osa sloupců stránku po řádcích (`page: 2x3` = šest stylů).
+- **Pořadí stránek**: bloky řádků vně, stránky sloupců uvnitř, to celé pro
+  každou hodnotu `time.axes`. Poslední stránka se doplní od začátku, jen když
+  má osa víc stránek (jedna neúplná stránka nechá prázdná místa).
+- `time.complete: true` tu vynechá **sloupce**, kterým v některém řádku chybí
+  obrázek (počítá se jako „neúplné“); prázdná buňka je jinak prázdný rámeček.
+- **`motion: rows`**: snímek = posun o jednu dlaždici, řady se mezi snímky
+  plynule posouvají, smyčka přes všechny hodnoty sloupců navazuje. Řada =
+  hodnota `rows` (víc modelů než řad = další blok). Bez `rows` jen `page: 1xN`
+  (pás jede). **`motion: cols`**: sloupec = styl, jedou modely nahoru a dolů
+  (potřebuje `rows`). `rate` je rychlost v dlaždicích za vteřinu, `fade` se
+  nebere.
+- **Vlny** `zigzag` (řádek po řádku cik-cak), `snake-in` (spirála zvenku
+  dovnitř), `snake-out` (zevnitř ven), `diagonal` (po úhlopříčkách): poslední
+  `fade` podíl každého snímku vlna převrací buňky na další stránku.
+- Nejde s `frame.cols` (sloupce dává `page`), `frame.reference` a `time.loose`.
+  Mřížka sedí v bezpečné zóně jako ostatní; popisky pod dlaždicí se zkrátí
+  výpustkou. Varování o malých dlaždicích tu neplatí — stěna je drobná schválně.
+- Render kreslí zmenšené dlaždice jednou (cache), stěnu skládá z plátna o krok
+  širšího/vyššího; náhled ve studiu kreslí tutéž geometrii (`layout.grid`,
+  `stepX/Y`, `wave`) a při ▶ posouvá řady v tempu.
+
 ### Stejný prompt, jiné styly (`time.loose`, `time.pair`)
 
 Pro běhy se stejnými prompty a jinými styly: dlaždice sdílí prompt a styl se
@@ -967,10 +1029,11 @@ open build/lab/_video/<jméno>/             # .beatpack AirDropem do telefonu
 
 ### Mozaiky z jednoho běhu (`strobe.py`)
 
-Co studio neumí: 2D mřížka model × styl v jednom snímku, stránkování stylů
-po N dlaždicích a pohyb řad a sloupců. `tools/lab/strobe.py` (Python +
-Pillow + ffmpeg) to bere rovnou z `<běh>/img/`, výstup jde do
-`<běh>/strobe/*.mp4` (`--gif` přidá GIF).
+Pás, mřížku i stěnu (všechny pohyby) dnes umí i studio a `lab video`
+(šablony Pás, Matice, Stěna, viz `frame.page` výš) — s náhledem, 9:16,
+titulky a hudbou. `tools/lab/strobe.py` (Python + Pillow + ffmpeg) zůstává
+pro rychlé video rovnou z `<běh>/img/` bez receptu, v rozměru mřížky místo
+9:16; výstup jde do `<běh>/strobe/*.mp4` (`--gif` přidá GIF).
 
 ```bash
 S="python3 tools/lab/strobe.py build/lab/<běh>"
