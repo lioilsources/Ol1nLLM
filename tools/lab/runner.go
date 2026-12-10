@@ -232,6 +232,11 @@ func (r *Run) Dump() error {
 			return r.fail("dump", fmt.Errorf("%v — %s", err, dumpError(string(out))))
 		}
 	}
+	if len(r.Spec.Only) > 0 {
+		if err := keepOnly(manPath, r.Spec.Only); err != nil {
+			return r.fail("dump", err)
+		}
+	}
 	man, err := ReadManifest(manPath)
 	if err != nil {
 		return r.fail("dump", fmt.Errorf("manifest: %w", err))
