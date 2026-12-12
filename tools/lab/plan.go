@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/lioilsources/ol1n-lab/internal/video"
 )
 
 // MaxCells is the hard ceiling on one run. A sweep multiplies four axes, and
@@ -89,6 +91,11 @@ type Spec struct {
 	SweepLabel string   `json:"sweepLabel"`
 
 	Dry bool `json:"dry"`
+
+	// Only narrows the run to these cells (the video studio's „Doplň díry“):
+	// the dump still writes the whole product, Dump keeps the listed slots and
+	// the position photos they are drawn over. Empty = every cell.
+	Only []video.Slot `json:"only,omitempty"`
 }
 
 // nimSelected lists the chosen gen-queue models. An empty picked set means
@@ -378,6 +385,10 @@ func (s *Spec) Estimate(man *Manifest, secondsPerCell map[string]float64) Estima
 				strings.Join(nim, ", "), strings.Join(lost, ", ")))
 		}
 	}
+	// A narrowed run is counted by its slots, before the ceiling is checked.
+	if len(s.Only) > 0 {
+		s.onlyEstimate(&e, models, secondsPerCell)
+	}
 	if e.Cells > MaxCells {
 		e.Blockers = append(e.Blockers,
 			fmt.Sprintf("%d buněk je nad stropem %d — zúž výběr nebo rozděl na víc běhů",
@@ -410,6 +421,45 @@ func (s *Spec) Estimate(man *Manifest, secondsPerCell map[string]float64) Estima
 	e.faceIdentity(s, man, picked)
 	e.loraFit(s, man, picked)
 	return e
+}
+
+// onlyEstimate recounts a narrowed run: one cell per slot of a picked model,
+// plus one position photo per prompt column a restyle slot needs.
+func (s *Spec) onlyEstimate(e *Estimate, models []ManifestModel, secondsPerCell map[string]float64) {
+	per := func(id string) float64 {
+		if v := secondsPerCell[id]; v > 0 {
+			return v
+		}
+		for _, m := range models {
+			if m.ID == id {
+				return defaultSecondsPerCell(m)
+			}
+		}
+		return 60
+	}
+	picked := map[string]bool{}
+	for _, id := range s.Models {
+		picked[id] = true
+	}
+	type column struct{ scene, prefix, character string }
+	photos := map[column]bool{}
+	e.Cells, e.EstMinutes = 0, 0
+	est := 0.0
+	for _, sl := range s.Only {
+		if !picked[sl.Model] {
+			continue
+		}
+		e.Cells += e.Variants
+		est += float64(e.Variants) * per(sl.Model)
+		if sl.Flow == "restyle" {
+			photos[column{sl.Scene, sl.Prefix, sl.Character}] = true
+		}
+	}
+	if len(photos) > 0 && s.BaseModel != "" {
+		e.Cells += len(photos)
+		est += float64(len(photos)) * per(s.BaseModel)
+	}
+	e.EstMinutes = est / 60
 }
 
 // faceIdentity says up front where the face toggle will quietly do nothing.

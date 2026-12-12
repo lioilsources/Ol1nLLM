@@ -18,7 +18,8 @@ Sepsáno 2026-11-26 po průzkumu kódu a po sérii videí vyrobených ručně
 > **Stav:** M0–M4 hotové (2026-11-27), M6 (`time.sync`, střih na kopák
 > skladby) 2026-11-28, z M5 `order: smooth` 2026-11-28 (trasa je otevřená
 > cesta, ne rozstřižený cyklus jako v `build_map.py` — ten u přechodových
-> dat dával cestu tam a zpátky). „Doplň díry“ čeká na domluvu. M4: předloha jako dlaždice (`frame.reference`),
+> dat dával cestu tam a zpátky). „Doplň díry“ 2026-12-10 (`lab video fill`, studio jen připraví spec
+> a příkaz pro broker, běh spouští uživatel). M4: předloha jako dlaždice (`frame.reference`),
 > `select.min_reaction`, varianty tempa ve studiu; studio na `/video/` (Svelte, API
 > `video_api.go`), zkratka `/video/#run=…&template=…`; z M4 je hotový žebřík párování
 > (`pair: exact | kind | order`) i skóre shody — byl potřeba už pro paritu.

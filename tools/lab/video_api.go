@@ -39,6 +39,10 @@ type videoAPI struct {
 	jobs   map[string]*renderJob
 	order  []string
 	queue  chan *renderJob
+
+	// estimator answers „Doplň díry“ with the lab's own estimate: the model
+	// registry and this machine's timings. Nil (tests) skips the estimate.
+	estimator func() (*Manifest, map[string]float64)
 }
 
 type renderJob struct {
@@ -70,6 +74,7 @@ func newVideoAPI(labDir string) *videoAPI {
 func (a *videoAPI) routes(mux *http.ServeMux, guard func(http.HandlerFunc) http.HandlerFunc) {
 	mux.HandleFunc("/api/video/index", guard(a.handleIndex))
 	mux.HandleFunc("/api/video/coverage", guard(a.handleCoverage))
+	mux.HandleFunc("/api/video/fill", guard(a.handleFill))
 	mux.HandleFunc("/api/video/suggest", guard(a.handleSuggest))
 	mux.HandleFunc("/api/video/template", guard(a.handleTemplate))
 	mux.HandleFunc("/api/video/yaml", guard(a.handleYAML))
@@ -322,6 +327,66 @@ func (a *videoAPI) handleCoverage(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, map[string]any{"coverage": cov, "axes": axes, "pictures": len(p.Pics),
 		"collisions": len(p.Collisions), "differentSetups": p.DifferentSetups, "identity": p.Identity})
+}
+
+// handleFill plans „Doplň díry“ for the pool: what is missing, which run's
+// spec draws it, how many cells and minutes. It starts nothing — the studio
+// posts the returned spec to /api/runs only when the user presses the button.
+func (a *videoAPI) handleFill(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		poolReq
+		// Save writes the spec to _video/fill/ and answers with the command
+		// that runs it through the SPARK broker. Still nothing is started.
+		Save bool `json:"save"`
+	}
+	if err := decode(r, &req); err != nil {
+		apiErr(w, 400, err)
+		return
+	}
+	p, err := a.pool(req.poolReq)
+	if err != nil {
+		apiErr(w, 400, err)
+		return
+	}
+	var man *Manifest
+	var timings map[string]float64
+	if a.estimator != nil {
+		man, timings = a.estimator()
+	}
+	plan, err := planFill(p, man, timings)
+	if err != nil {
+		apiErr(w, 400, err)
+		return
+	}
+	if !req.Save || plan.Spec == nil {
+		writeJSON(w, 200, plan)
+		return
+	}
+	name := "dira-" + plan.Template + "-" + time.Now().Format("20060102-150405") + ".json"
+	path := filepath.Join(a.videoDir(), "fill", name)
+	data, _ := json.MarshalIndent(plan.Spec, "", " ")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		apiErr(w, 500, err)
+		return
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		apiErr(w, 500, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"plan": plan, "path": path, "command": fillCommand(plan, name)})
+}
+
+// fillCommand runs a saved fill spec through the SPARK broker, from the repo
+// root: lease of ComfyUI for the estimate plus a margin, the lab in the
+// foreground (heartbeat, done/fail by exit code — sparkctl exec does that).
+func fillCommand(plan *FillPlan, name string) string {
+	minutes, cells := 30, plan.Fillable
+	if e := plan.Estimate; e != nil {
+		minutes = int(e.EstMinutes*1.3) + 15
+		cells = e.Cells
+	}
+	return fmt.Sprintf(`cd tools/lab && sparkctl exec ol1nllm comfyui %d "lab: doplň díry %s (%d buněk)" -- go run . run --spec ../../build/lab/_video/fill/%s`,
+		minutes, plan.Template, cells, name)
 }
 
 func (a *videoAPI) handleSuggest(w http.ResponseWriter, r *http.Request) {
