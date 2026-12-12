@@ -174,6 +174,8 @@ renderu), `lab video render` / `make lab-video` (Go + ffmpeg, výstup
 `build/lab/_video/<jméno>/`). Studio ve Svelte na `/video/` (odkaz „video →“
 v hlavičce labu): rodiny běhů, pokrytí, skladba, náhled a render bez terminálu.
 `time.sync` střídá snímky na kopák skladby (detekce dob v Go, breakdown zpomalí).
+Mřížky model × styl a pohyblivé tapety (řady, sloupce, cik-cak, had) z jednoho
+běhu: `tools/lab/strobe.py`, návod v `tools/lab/README.md`.
 
 **Kompletní matice z jedné fotky** (`make lab-complete REF=…`,
 `tools/lab/complete.sh`): repose s tváří přes všechny SDXL modely × všechny

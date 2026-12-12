@@ -90,7 +90,59 @@ type Frame struct {
 	// Reference puts the picture the tiles were drawn from (the run's
 	// reference, a restyle's position photo) in a first tile.
 	Reference bool `yaml:"reference,omitempty" json:"reference,omitempty"`
+	// Rows is a second tile axis: with it the frame is a grid, a row per
+	// value of Rows and a column per value of Tiles (model × style).
+	Rows string `yaml:"rows,omitempty" json:"rows,omitempty"`
+	// Page fixes the grid to rows×cols tiles and pages through the tile
+	// axes: column pages inside, row blocks outside (strobe.py strip/grid).
+	Page Page `yaml:"page,omitempty" json:"page"`
+	// Motion moves a paged grid: rows / cols scroll the lanes in a seamless
+	// loop, zigzag / snake-in / snake-out / diagonal flip the tiles to the
+	// next page in a wave (strobe.py wall).
+	Motion string `yaml:"motion,omitempty" json:"motion,omitempty"`
 }
+
+// Motions of a paged grid (frame.motion); "" is a still grid.
+const (
+	MotionRows     = "rows"
+	MotionCols     = "cols"
+	MotionZigzag   = "zigzag"
+	MotionSnakeIn  = "snake-in"
+	MotionSnakeOut = "snake-out"
+	MotionDiagonal = "diagonal"
+)
+
+// Motions lists frame.motion values in the order the studio offers them.
+var Motions = []string{MotionRows, MotionCols, MotionZigzag, MotionSnakeIn, MotionSnakeOut, MotionDiagonal}
+
+// IsScroll: the lanes travel; a slide is one tile step of the loop.
+func IsScroll(m string) bool { return m == MotionRows || m == MotionCols }
+
+// IsWave: tiles flip to the next page one by one in a wave.
+func IsWave(m string) bool {
+	return m == MotionZigzag || m == MotionSnakeIn || m == MotionSnakeOut || m == MotionDiagonal
+}
+
+// Page is rows×cols tiles per frame, "4x5" in YAML; zero = no paging.
+type Page struct {
+	Rows int `json:"rows"`
+	Cols int `json:"cols"`
+}
+
+func (p Page) IsZero() bool { return p.Rows == 0 && p.Cols == 0 }
+
+func (p *Page) UnmarshalYAML(n *yaml.Node) error {
+	a, b, ok := strings.Cut(strings.ToLower(n.Value), "x")
+	r, err1 := strconv.Atoi(strings.TrimSpace(a))
+	c, err2 := strconv.Atoi(strings.TrimSpace(b))
+	if n.Kind != yaml.ScalarNode || !ok || err1 != nil || err2 != nil {
+		return fmt.Errorf("řádek %d: page je ŘÁDKYxSLOUPCE, např. 4x5 nebo 1x5, ne %q", n.Line, n.Value)
+	}
+	p.Rows, p.Cols = r, c
+	return nil
+}
+
+func (p Page) MarshalYAML() (any, error) { return fmt.Sprintf("%dx%d", p.Rows, p.Cols), nil }
 
 // IntOrAuto is 0 for auto.
 type IntOrAuto int
@@ -248,6 +300,9 @@ func (r *Recipe) Defaults() {
 	if r.Frame.Title == "" {
 		r.Frame.Title = "none"
 	}
+	if r.Frame.Motion == "none" {
+		r.Frame.Motion = ""
+	}
 	if r.Frame.Captions.Mode == "" {
 		r.Frame.Captions.Mode = "none"
 	}
@@ -341,6 +396,7 @@ func (r *Recipe) Validate() error {
 	if r.Frame.Fit == "cover" && r.Frame.Tiles != "" {
 		add("frame.fit: cover jde jen bez dlaždic (s dlaždicemi se obrázky vejdou celé)")
 	}
+	r.validateGrid(add)
 	if r.Frame.Title != "none" && r.Frame.Title != "auto" && !IsAxis(r.Frame.Title) {
 		add("frame.title: none, auto nebo osa, ne %q", r.Frame.Title)
 	}
@@ -363,6 +419,9 @@ func (r *Recipe) Validate() error {
 	}
 	if r.Frame.Tiles != "" {
 		role(r.Frame.Tiles, "frame.tiles")
+	}
+	if r.Frame.Rows != "" {
+		role(r.Frame.Rows, "frame.rows")
 	}
 	for _, a := range r.Time.Axes {
 		role(a, "time.axes")
@@ -458,6 +517,48 @@ func (r *Recipe) Validate() error {
 		return errors.New(strings.Join(errs, "\n  "))
 	}
 	return nil
+}
+
+// validateGrid checks frame.rows, frame.page and frame.motion.
+func (r *Recipe) validateGrid(add func(string, ...any)) {
+	f := r.Frame
+	if f.Page.IsZero() {
+		if f.Rows != "" {
+			add("frame.rows: řádky mřížky jdou jen s frame.page (např. page: 4x5)")
+		}
+		if f.Motion != "" {
+			add("frame.motion: pohyb jde jen s frame.page (např. page: 7x8)")
+		}
+		return
+	}
+	if f.Page.Rows < 1 || f.Page.Cols < 1 || f.Page.Rows > 20 || f.Page.Cols > 20 {
+		add("frame.page %dx%d: řádky i sloupce 1–20", f.Page.Rows, f.Page.Cols)
+	}
+	if f.Tiles == "" {
+		add("frame.page: stránkuje dlaždice — chybí frame.tiles (osa sloupců)")
+	}
+	if f.Cols != 0 {
+		add("frame.cols nejde s frame.page — sloupce dává page")
+	}
+	if f.Reference {
+		add("frame.reference nejde s frame.page")
+	}
+	if len(r.Time.Loose) > 0 {
+		add("time.loose nejde s frame.page (dlaždice stránky jsou pevná matice)")
+	}
+	switch f.Motion {
+	case "", MotionZigzag, MotionSnakeIn, MotionSnakeOut, MotionDiagonal:
+	case MotionRows:
+		if f.Rows == "" && f.Page.Rows > 1 {
+			add("frame.motion: rows bez frame.rows jen s page 1xN (jedna řada)")
+		}
+	case MotionCols:
+		if f.Rows == "" {
+			add("frame.motion: cols potřebuje frame.rows — sloupcem jedou hodnoty osy řádků")
+		}
+	default:
+		add("frame.motion: %q, čekám %s", f.Motion, strings.Join(Motions, ", "))
+	}
 }
 
 func safeName(s string) bool {

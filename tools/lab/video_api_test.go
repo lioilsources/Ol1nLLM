@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/lioilsources/ol1n-lab/internal/video"
 )
 
 // videoLab writes one fake run: two models × two styles × two prompts.
@@ -80,7 +82,7 @@ func call(t *testing.T, srv *httptest.Server, method, path string, body any) (in
 func TestVideoAPIIndexPlanAndMissingRoles(t *testing.T) {
 	srv, _ := videoServer(t)
 	code, idx := call(t, srv, "GET", "/api/video/index", nil)
-	if code != 200 || len(idx["runs"].([]any)) != 1 || len(idx["templates"].([]any)) != 4 {
+	if code != 200 || len(idx["runs"].([]any)) != 1 || len(idx["templates"].([]any)) != len(video.Templates) {
 		t.Fatalf("index %d %v", code, idx)
 	}
 	src := map[string]any{"runs": []string{"20990101-000001"}}

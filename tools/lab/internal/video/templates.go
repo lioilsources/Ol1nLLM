@@ -5,7 +5,8 @@ import (
 	"strings"
 )
 
-// Templates are the four starting points of the studio (plan §3).
+// Templates are the starting points of the studio (plan §3); pás, matice
+// and stěna are the paged grids of strobe.py.
 var Templates = []struct {
 	ID, Name, What string
 }{
@@ -13,6 +14,9 @@ var Templates = []struct {
 	{"prulet", "Průlet", "jeden obrázek, prompt → styly, minutová videa po promptech"},
 	{"platno", "Plátno", "mřížka modelů: týž prompt i styl vedle sebe"},
 	{"mix", "Mix", "mřížka modelů: týž prompt, každý model ve svém stylu (běhy s jinými styly)"},
+	{"pas", "Pás", "pás 1×5: jeden model, styly po pěti; pak další model"},
+	{"matice", "Matice", "řádek = model, sloupec = styl, stránkuje celou maticí"},
+	{"stena", "Stěna", "stěna 7×8 v pohybu: řady modelů jedou střídavě doleva a doprava (nebo vlna, had)"},
 }
 
 // TemplateID normalises a template name ("Plátno" → "platno").
@@ -62,6 +66,37 @@ func FromTemplate(id, name string, src Source, p *Pool) (Recipe, []string) {
 		} else {
 			r.Time.Rate, r.Time.Fade = 4, f(0.2)
 		}
+	case "pas", "matice", "stena":
+		r.Frame.Tiles = AxStyle
+		r.Time.Complete = &t
+		switch id {
+		case "pas":
+			r.Frame.Page = Page{Rows: 1, Cols: 5}
+			r.Frame.Captions = Captions{Mode: "list", Axes: []string{AxStyle}}
+			if multi(AxModel) {
+				// Model after model in one video, the title names it.
+				timeAxes = append(timeAxes, AxModel)
+				r.Frame.Title = AxModel
+			}
+			r.Time.Rate, r.Time.Fade = 1, f(0.15)
+		case "matice":
+			r.Frame.Rows = AxModel
+			r.Frame.Page = Page{Rows: 4, Cols: 5}
+			r.Frame.Captions = Captions{Mode: "list", Axes: []string{AxModel, AxStyle}}
+			r.Time.Rate, r.Time.Fade = 0.5, f(0.15)
+		case "stena":
+			r.Frame.Rows = AxModel
+			r.Frame.Page = Page{Rows: 7, Cols: 8}
+			r.Frame.Motion = MotionRows
+			r.Time.Rate, r.Time.Fade = 1, f(0) // rate = tiles a second the rows travel
+		}
+		if id != "pas" && !multi(AxModel) {
+			// One model: no row axis, the page fills row by row.
+			r.Frame.Rows = ""
+			if r.Frame.Motion == MotionRows {
+				r.Frame.Page.Rows = 1
+			}
+		}
 	case "platno", "mix":
 		r.Frame.Tiles = AxModel
 		r.Frame.Title = "auto"
@@ -79,7 +114,7 @@ func FromTemplate(id, name string, src Source, p *Pool) (Recipe, []string) {
 		r.Output.Per = append(r.Output.Per, AxVariant)
 	}
 	r.Time.Axes = timeAxes
-	if (id == "prulet" || id == "mix" || id == "platno") && multi(AxPrompt) {
+	if (id == "prulet" || id == "mix" || id == "platno" || id == "pas" || id == "matice") && multi(AxPrompt) {
 		r.Output.Split = &Split{Seconds: 60, At: AxPrompt}
 	}
 	if len(r.Select) == 0 {
@@ -110,6 +145,7 @@ func TemplateYAML(r Recipe, p *Pool, notes []string) (string, error) {
 	}
 	b.WriteString("#\n# Klíče navíc: select.<osa>: [hodnoty] | {not: […]} | {kind: [artist]};\n")
 	b.WriteString("# frame.cols: auto | N; frame.captions: none | auto | [osy]; time.order: {style: picker | year | label | smooth};\n")
+	b.WriteString("# frame.page: ŘxS (stránky dlaždic), frame.rows: osa řádků, frame.motion: rows | cols | zigzag | snake-in | snake-out | diagonal;\n")
 	b.WriteString("# output: {per: [osa], split: {seconds: 60}, max_seconds: 170, crf: 23, audio: hudba.mp3}\n\n")
 	b.Write(data)
 	return b.String(), nil

@@ -38,6 +38,36 @@ type Layout struct {
 	// its caption box hangs at CaptionTop.
 	Single     bool `json:"single"`
 	CaptionTop int  `json:"captionTop"`
+	// Page: a paged grid (frame.page) — Rows×Cols cells StepX×StepY apart
+	// inside Grid. Tiles are row-major; a scrolling grid has one extra
+	// column (motion rows) or row (motion cols) of tiles just outside Grid,
+	// drawn on an ExtW×ExtH canvas and moved into view frame by frame.
+	Page   bool   `json:"page,omitempty"`
+	Grid   *Rect  `json:"grid,omitempty"`
+	StepX  int    `json:"stepX,omitempty"`
+	StepY  int    `json:"stepY,omitempty"`
+	Motion string `json:"motion,omitempty"`
+	ExtW   int    `json:"extW,omitempty"`
+	ExtH   int    `json:"extH,omitempty"`
+	// Wave: per tile 0..1, when the flip wave reaches it (wave motions).
+	Wave []float64 `json:"wave,omitempty"`
+}
+
+// TileCols is the number of tiles per row in Tiles (Cols + 1 when the rows scroll).
+func (l *Layout) TileCols() int {
+	if l.Motion == MotionRows {
+		return l.Cols + 1
+	}
+	return l.Cols
+}
+
+// Canvas is the size a slide is composed at: the frame, or wider / taller
+// by one step for a scrolling grid.
+func (l *Layout) Canvas() (int, int) {
+	if l.ExtW > 0 && l.ExtH > 0 {
+		return l.ExtW, l.ExtH
+	}
+	return l.W, l.H
 }
 
 type Rect struct {
@@ -62,21 +92,8 @@ func ComputeLayout(w, h, n, cols int, aspect float64, title bool, captionLines i
 	if aspect <= 0 {
 		aspect = 1
 	}
-	pad := int(math.Round(float64(w) * 0.02))
-	l := Layout{W: w, H: h, Pad: pad,
-		TitleSize:    int(math.Round(float64(w) * 0.042)),
-		CaptionSize:  int(math.Round(float64(w) * 0.026)),
-		CaptionSize2: int(math.Round(float64(w) * 0.021)),
-	}
-	l.LineHeight = lineHeight(l.CaptionSize)
-	top := int(math.Round(float64(h) * 0.085))
-	bottom := int(math.Round(float64(h) * 0.88))
-	if title {
-		th := lineHeight(l.TitleSize)
-		band := 2*th + int(math.Round(float64(pad)*0.4)) + 2*pad
-		l.Title = &Rect{X: pad, Y: top, W: w - 2*pad, H: band}
-		top += band + pad
-	}
+	l, top, bottom := baseLayout(w, h, title)
+	pad := l.Pad
 	if !tiles || n == 0 {
 		l.Single, l.Cols, l.Rows = true, 1, 1
 		l.CaptionTop = int(math.Round(float64(h) * 0.12))
@@ -132,6 +149,138 @@ func ComputeLayout(w, h, n, cols int, aspect float64, title bool, captionLines i
 		l.Tiles = append(l.Tiles, box)
 	}
 	return l
+}
+
+// baseLayout: sizes, the title band and the free band [top, bottom) between
+// the platform tabs and their caption.
+func baseLayout(w, h int, title bool) (Layout, int, int) {
+	pad := int(math.Round(float64(w) * 0.02))
+	l := Layout{W: w, H: h, Pad: pad,
+		TitleSize:    int(math.Round(float64(w) * 0.042)),
+		CaptionSize:  int(math.Round(float64(w) * 0.026)),
+		CaptionSize2: int(math.Round(float64(w) * 0.021)),
+	}
+	l.LineHeight = lineHeight(l.CaptionSize)
+	top := int(math.Round(float64(h) * 0.085))
+	bottom := int(math.Round(float64(h) * 0.88))
+	if title {
+		th := lineHeight(l.TitleSize)
+		band := 2*th + int(math.Round(float64(pad)*0.4)) + 2*pad
+		l.Title = &Rect{X: pad, Y: top, W: w - 2*pad, H: band}
+		top += band + pad
+	}
+	return l, top, bottom
+}
+
+// ComputeGridLayout places a rows×cols paged grid (frame.page) as large as
+// it fits in the safe band, centred, with a narrow gap between the cells.
+func ComputeGridLayout(w, h, rows, cols int, aspect float64, title bool, captionLines int, motion string) Layout {
+	if aspect <= 0 {
+		aspect = 1
+	}
+	rows, cols = max(1, rows), max(1, cols)
+	l, top, bottom := baseLayout(w, h, title)
+	pad := l.Pad
+	gap := max(2, pad/3)
+	capH := 0
+	if captionLines > 0 {
+		capH = l.LineHeight + (captionLines-1)*lineHeight(l.CaptionSize2) + pad/2
+	}
+	availW, availH := w-2*pad, bottom-top
+	pw := math.Min(float64(availW-(cols-1)*gap)/float64(cols),
+		(float64(availH-(rows-1)*gap)/float64(rows)-float64(capH))*aspect)
+	if pw < 1 {
+		pw = 1
+	}
+	tw, th := int(pw), max(1, int(pw/aspect))
+	l.Page, l.Motion, l.Rows, l.Cols = true, motion, rows, cols
+	l.TileW, l.TileH = tw, th
+	l.StepX, l.StepY = tw+gap, th+capH+gap
+	gw, gh := cols*l.StepX-gap, rows*l.StepY-gap
+	l.Grid = &Rect{X: (w - gw) / 2, Y: top + (availH-gh)/2, W: gw, H: gh}
+	nr, nc := rows, cols
+	switch motion {
+	case MotionRows:
+		nc++
+		l.ExtW, l.ExtH = w+l.StepX, h
+	case MotionCols:
+		nr++
+		l.ExtW, l.ExtH = w, h+l.StepY
+	}
+	for r := 0; r < nr; r++ {
+		for c := 0; c < nc; c++ {
+			x, y := l.Grid.X+c*l.StepX, l.Grid.Y+r*l.StepY
+			box := TileBox{Pic: Rect{x, y, tw, th}}
+			if capH > 0 {
+				box.Caption = &Rect{X: x, Y: y + th + pad/4, W: tw, H: capH}
+			}
+			l.Tiles = append(l.Tiles, box)
+		}
+	}
+	if IsWave(motion) {
+		l.Wave = WaveOrder(rows, cols, motion)
+	}
+	return l
+}
+
+// WaveOrder is, per cell (row-major), when a flip wave reaches it, 0..1:
+// zigzag row by row (odd rows backwards), snake-in a spiral from the
+// outside in, snake-out the same spiral reversed, diagonal by anti-diagonals.
+func WaveOrder(rows, cols int, motion string) []float64 {
+	var order []int // cell indices in wave order
+	at := func(r, c int) int { return r*cols + c }
+	switch motion {
+	case MotionZigzag:
+		for r := 0; r < rows; r++ {
+			for k := 0; k < cols; k++ {
+				c := k
+				if r%2 == 1 {
+					c = cols - 1 - k
+				}
+				order = append(order, at(r, c))
+			}
+		}
+	case MotionDiagonal:
+		for d := 0; d < rows+cols-1; d++ {
+			for r := 0; r < rows; r++ {
+				if c := d - r; c >= 0 && c < cols {
+					order = append(order, at(r, c))
+				}
+			}
+		}
+	default: // snake-in / snake-out: the spiral
+		top, bottom, left, right := 0, rows-1, 0, cols-1
+		for top <= bottom && left <= right {
+			for c := left; c <= right; c++ {
+				order = append(order, at(top, c))
+			}
+			for r := top + 1; r <= bottom; r++ {
+				order = append(order, at(r, right))
+			}
+			if top < bottom {
+				for c := right - 1; c >= left; c-- {
+					order = append(order, at(bottom, c))
+				}
+			}
+			if left < right {
+				for r := bottom - 1; r > top; r-- {
+					order = append(order, at(r, left))
+				}
+			}
+			top, bottom, left, right = top+1, bottom-1, left+1, right-1
+		}
+		if motion == MotionSnakeOut {
+			for i, j := 0, len(order)-1; i < j; i, j = i+1, j-1 {
+				order[i], order[j] = order[j], order[i]
+			}
+		}
+	}
+	out := make([]float64, rows*cols)
+	n := float64(max(1, len(order)-1))
+	for k, cell := range order {
+		out[cell] = float64(k) / n
+	}
+	return out
 }
 
 // commonAspect is the most common width/height of the pool's pictures, read
