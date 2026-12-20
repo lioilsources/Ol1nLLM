@@ -1,6 +1,6 @@
 """Step 1 of the StyleMap pipeline: per-image features (plan §2.1–2.2).
 
-    python extract_features.py --run build/lab/<id> --out build/stylemap/<set>
+    python extract_features.py --run run/lab/<id> --out build/stylemap/<set>
 
 Writes `features.npz` (cheap colour/texture statistics, the CLIP embedding,
 zero-shot style axes, medium probabilities) and `items.json` (id, label, tag).

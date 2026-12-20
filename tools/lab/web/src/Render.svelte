@@ -86,7 +86,7 @@
     }
   }
   async function copyCommand() {
-    const cmd = `make lab-video RECIPE=build/lab/_video/${st.recipe.name}/recipe.yaml`;
+    const cmd = `make lab-video RECIPE=run/lab/_video/${st.recipe.name}/recipe.yaml`;
     try {
       await navigator.clipboard.writeText(cmd);
       copied = true;
@@ -111,7 +111,7 @@
       <input bind:value={variants} placeholder="1, 4" title="další tempa (snímků za vteřinu), čárkami" disabled={!!st.recipe.time.sync} />
       <button disabled={!sb || !variants.trim() || !!st.recipe.time.sync} onclick={renderVariants}>Varianty tempa</button>
     </span>
-    <span class="hint">výstup: build/lab/_video/{st.recipe.name}/</span>
+    <span class="hint">výstup: run/lab/_video/{st.recipe.name}/</span>
   </div>
   {#if error}<p class="bad">{error}</p>{/if}
 

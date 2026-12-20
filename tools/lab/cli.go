@@ -49,7 +49,7 @@ func runCLI(env *Env, args []string) error {
 	latent := fs.String("latent", "", "šxv, např. 832x1216 — přebije presetový latent (jen txt2img/repose)")
 	sweep := fs.String("sweep", "", "cíl=v1|v2|v3")
 	overrides := fs.String("override", "", "cíl=hodnota, oddělené čárkou")
-	out := fs.String("out", "", "výstupní adresář (výchozí build/lab/<čas>)")
+	out := fs.String("out", "", "výstupní adresář (výchozí run/lab/<čas>)")
 	dry := fs.Bool("dry", false, "nanečisto, bez ComfyUI")
 	noBaseline := fs.Bool("no-baseline", false, "vynechat buňku bez stylu")
 	noStyles := fs.Bool("no-styles", false, "jen baseline (bez stylu) — prázdné --styles jinak znamená celý registr")
@@ -125,7 +125,7 @@ func runCLI(env *Env, args []string) error {
 
 	dir := *out
 	if dir == "" {
-		dir = filepath.Join(env.RepoRoot, "build", "lab", time.Now().Format("20060102-150405"))
+		dir = filepath.Join(env.LabDir(), time.Now().Format("20060102-150405"))
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -187,10 +187,10 @@ func runCLI(env *Env, args []string) error {
 // dump, which is the one heavy step.
 // resolveRunDir turns what a person types into a run directory: nothing or
 // "last" is the newest run, a bare id like 20260914-200437 lives under
-// build/lab, anything else is a path. Typing the id is the common case —
+// run/lab, anything else is a path. Typing the id is the common case —
 // it is what the UI and the terminal output show.
 func resolveRunDir(env *Env, arg string) (string, error) {
-	base := filepath.Join(env.RepoRoot, "build", "lab")
+	base := env.LabDir()
 	if arg == "" || arg == "last" {
 		entries, err := os.ReadDir(base)
 		if err != nil {
@@ -328,6 +328,7 @@ func scoreCLI(env *Env, args []string) error {
 	spec := &Spec{}
 	if sd, err := os.ReadFile(filepath.Join(dir, "spec.json")); err == nil {
 		_ = json.Unmarshal(sd, spec)
+		spec.relocate()
 	}
 	run := &Run{Dir: dir, env: env, man: man, Spec: spec}
 	run.computeMetrics()
@@ -512,6 +513,7 @@ func loadRunDir(env *Env, dir string) (*Run, error) {
 	spec := &Spec{}
 	if sd, err := os.ReadFile(filepath.Join(dir, "spec.json")); err == nil {
 		_ = json.Unmarshal(sd, spec)
+		spec.relocate()
 	}
 	run := &Run{Dir: dir, env: env, man: man, Spec: spec,
 		subs: map[chan RunState]struct{}{}}
@@ -634,7 +636,7 @@ func shortDuration(d time.Duration) string {
 	return fmt.Sprintf("%dh%02dm", int(d.Hours()), int(d.Minutes())%60)
 }
 
-// isRunDir reports whether a build/lab entry is a run directory. Finished runs
+// isRunDir reports whether a run/lab entry is a run directory. Finished runs
 // are offloaded to an external disk and left behind as symlinks, which a
 // DirEntry reports as non-directories — Stat follows the link. A dangling
 // link (disk unplugged) is skipped, not an error.
@@ -661,14 +663,15 @@ func runSpecCLI(env *Env, path, out string) error {
 	if err := json.Unmarshal(data, &spec); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
-	if man, err := ReadManifest(filepath.Join(env.RepoRoot, "build", "lab", "_registry", "wf", "manifest.json")); err == nil {
+	spec.relocate()
+	if man, err := ReadManifest(filepath.Join(env.LabDir(), "_registry", "wf", "manifest.json")); err == nil {
 		if est := spec.Estimate(man, nil); len(est.Blockers) > 0 {
 			return fmt.Errorf("spec nejde spustit: %s", strings.Join(est.Blockers, " · "))
 		}
 	}
 	dir := out
 	if dir == "" {
-		dir = filepath.Join(env.RepoRoot, "build", "lab", time.Now().Format("20060102-150405"))
+		dir = filepath.Join(env.LabDir(), time.Now().Format("20060102-150405"))
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-LAB = ROOT / "build/lab"
+LAB = ROOT / "run/lab"
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 

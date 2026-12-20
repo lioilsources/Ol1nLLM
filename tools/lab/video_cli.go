@@ -21,7 +21,7 @@ func videoCLI(env *Env, args []string) error {
 		videoUsage()
 		return nil
 	}
-	labDir := filepath.Join(env.RepoRoot, "build", "lab")
+	labDir := env.LabDir()
 	switch args[0] {
 	case "index":
 		return videoIndexCLI(labDir, args[1:])
@@ -64,7 +64,7 @@ func videoUsage() {
   lab video plan recept.yaml [--slides] [--json]
         scénář: snímky, videa, délky, co vypadlo a proč — nic nerenderuje
   lab video render recept.yaml [--only jméno-01,jméno-02] [--out DIR] [--draft]
-        MP4 do build/lab/_video/<jméno>/ (s receptem a souhrnem scénáře);
+        MP4 do run/lab/_video/<jméno>/ (s receptem a souhrnem scénáře);
         --draft kreslí z náhledů 320 px — rychlý koncept, ne výsledek
   lab video fill (--runs a,b | --family BĚH) [--where osa=hodnota …] [--json]
         „Doplň díry“: které kombinace model × styl × scéna chybí, ze kterého běhu
@@ -194,14 +194,14 @@ func (pf *poolFlags) pool(labDir string) (*video.Pool, error) {
 			id = strings.TrimSpace(id)
 			r := col.Run(id)
 			if r == nil {
-				return nil, fmt.Errorf("běh %s v build/lab není", id)
+				return nil, fmt.Errorf("běh %s v run/lab není", id)
 			}
 			runs = append(runs, r)
 		}
 	case *pf.family != "":
 		runs = col.FamilyOf(*pf.family)
 		if runs == nil {
-			return nil, fmt.Errorf("běh %s v build/lab není nebo nemá obrázky", *pf.family)
+			return nil, fmt.Errorf("běh %s v run/lab není nebo nemá obrázky", *pf.family)
 		}
 	default:
 		return nil, fmt.Errorf("chybí --runs nebo --family")
@@ -570,7 +570,7 @@ func hasString(list []string, s string) bool {
 func videoRenderCLI(labDir string, args []string) error {
 	fs := flag.NewFlagSet("video render", flag.ExitOnError)
 	only := fs.String("only", "", "jen tyto díly (jména čárkami)")
-	out := fs.String("out", "", "výstupní adresář (výchozí build/lab/_video/<jméno receptu>)")
+	out := fs.String("out", "", "výstupní adresář (výchozí run/lab/_video/<jméno receptu>)")
 	draft := fs.Bool("draft", false, "kreslit z náhledů 320 px (rychlý koncept)")
 	pos := parseArgs(fs, args)
 	if len(pos) != 1 {
@@ -653,7 +653,7 @@ func videoRenderCLI(labDir string, args []string) error {
 func videoPackCLI(labDir string, args []string) error {
 	fs := flag.NewFlagSet("video pack", flag.ExitOnError)
 	only := fs.String("only", "", "jen tyto díly (jména čárkami)")
-	out := fs.String("out", "", "výstupní soubor (výchozí build/lab/_video/<jméno>/<jméno>.beatpack)")
+	out := fs.String("out", "", "výstupní soubor (výchozí run/lab/_video/<jméno>/<jméno>.beatpack)")
 	width := fs.Int("width", 720, "šířka snímků v px (0 = jako video)")
 	quality := fs.Int("quality", 82, "kvalita JPEG")
 	draft := fs.Bool("draft", false, "kreslit z náhledů 320 px (rychlý koncept)")

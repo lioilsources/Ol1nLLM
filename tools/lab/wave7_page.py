@@ -7,7 +7,7 @@ import base64, html, io, json, os, sys
 from pathlib import Path
 from PIL import Image
 
-LAB = Path("build/lab")
+LAB = Path("run/lab")
 MODELS = [("pony", "Pony V6"), ("illustrious-xl", "Illustrious"),
           ("noobai-xl", "NoobAI"), ("animagine-xl", "Animagine")]
 RUNS = [("w7-7a-t777", "Závorky, seed 777", "L40S"), ("w7-7a-t778", "Závorky, seed 778", "L40S"),

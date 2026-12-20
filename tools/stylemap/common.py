@@ -1,6 +1,6 @@
 """Shared bits of the StyleMap pipeline: reading an image set and its labels.
 
-An image set today is a lab run directory (`build/lab/<id>`): one PNG per cell
+An image set today is a lab run directory (`run/lab/<id>`): one PNG per cell
 in `img/`, and `wf/manifest.json` saying how each one was made. The pipeline
 only needs, per image, a stable id, a path, a human label and the prompt
 fragment the picker hands back (`tag`) — everything else stays in the manifest,

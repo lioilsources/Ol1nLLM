@@ -536,7 +536,7 @@ type Collection struct {
 	Errors []string
 }
 
-// Load indexes every run directory under labDir (build/lab). Directories
+// Load indexes every run directory under labDir (run/lab). Directories
 // starting with "_" are the lab's own (uploads, merged output, the cache).
 func Load(labDir string) (*Collection, error) {
 	entries, err := os.ReadDir(labDir)

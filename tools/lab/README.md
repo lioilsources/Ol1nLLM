@@ -34,7 +34,7 @@ sáhne na GPU — proto sweep nemůže překvapit. Ke každému modelu se navíc
 dumpuje `__baseline` (týž prompt bez bloku stylu); bez něj nejde odlišit
 „model na styl reaguje" od „tohle maluje pokaždé".
 
-Výstup jde do `build/lab/<čas>/`: `wf/` (workflow + `manifest.json`), `img/`,
+Výstup jde do `run/lab/<čas>/`: `wf/` (workflow + `manifest.json`), `img/`,
 `thumb/`, `state.json`, `metrics.json`, `dump.log`. Generování je
 **resumovatelné** — hotové buňky se přeskakují, takže restart serveru ani
 zavření prohlížeče nic nestojí.
@@ -52,9 +52,9 @@ lab run --ref foto.png --ref-tags --flows img2img --no-styles \
         --models illustrious-xl,pony --sweep 'param.editDenoise=0.5|0.65|0.8|0.9'
 lab run --flows restyle --base-model flux-manga --models illustrious-xl \\
         --prompts-yaml pozice.csv --characters postavy.txt --styles vermeer
-lab resume build/lab/20260826-0023          # dopočítat přerušený běh
-lab score build/lab/20260826-0023
-lab export build/lab/20260826-0023 --send   # do FINETUNE gallery
+lab resume run/lab/20260826-0023          # dopočítat přerušený běh
+lab score run/lab/20260826-0023
+lab export run/lab/20260826-0023 --send   # do FINETUNE gallery
 ```
 
 `lab resume` je totéž co tlačítko *Pokračovat* v UI: generuje jen buňky bez
@@ -374,7 +374,7 @@ dump běží bez sítě:
 
 ```bash
 lab hairmasks --ref portret.png                 # analýza + masky pro všechny tvary
-lab run --flows hair --ref portret.png --hair-masks build/lab/hairmasks/portret \
+lab run --flows hair --ref portret.png --hair-masks run/lab/hairmasks/portret \
         --models flux-fill,juggernaut-xl --hairstyles pixie,wolf-cut,m-buzz \
         --subject "-"
 ```
@@ -540,7 +540,7 @@ pokrývá celý dataset — napsat ho zpátky nic neudělá. Složka pod 8 obrá
 nemluví vůbec. Z 36 LoRA na serveru takhle vyjde trigger u 19 (17× z tagů,
 1× z výslovného pole, 1× z názvu složky); zbytek hlavičku buď nemá, nebo v ní
 není nic použitelného — a lab to řekne, místo aby si vymýšlel.
-Vyčtená metadata se cachují v `build/lab/lora-triggers.json` — hlavička daného
+Vyčtená metadata se cachují v `run/lab/lora-triggers.json` — hlavička daného
 souboru se nemění, takže se čtou jednou za život.
 
 Tlačítko *vložit do promptů* předsadí triggery na začátek každého řádku
@@ -587,8 +587,8 @@ session (`lib/services/finetune_export_service.dart`), takže běh z labu a
 session z telefonu dopadnou do stejné knihovny.
 
 ```bash
-lab export build/lab/20260826-0023            # jen vypíše, co by šlo
-lab export build/lab/20260826-0023 --send     # teprve tohle odesílá
+lab export run/lab/20260826-0023            # jen vypíše, co by šlo
+lab export run/lab/20260826-0023 --send     # teprve tohle odesílá
 ```
 
 V terminálu je u odesílání pruh podle **bajtů, ne obrázků** — buňky se
@@ -714,13 +714,13 @@ kód `internal/video` (bez HTTP a `Env`), příkazy `video_cli.go`.
   **Připravit běh** uloží spec a ukáže příkaz pro SPARK broker; studio samo
   nic nespouští (viz „Doplň díry“ níž).
 - **Do hudby**: v řádku *tempo* místo „pevné tempo“ vyber skladbu
-  z `build/lab/_video/_audio/` (viz `time.sync` níž). Objeví se řádek
+  z `run/lab/_video/_audio/` (viz `time.sync` níž). Objeví se řádek
   *do hudby* (snímek na dobu / osminu / takt, od kolikáté sekundy, breakdown,
   posun) s nalezeným BPM; ▶ v náhledu pak hraje skladbu a střídá snímky
   podle jejího času, tedy tam, kde střihne render.
 - **Varianty tempa**: do pole napiš třeba `1, 4` — tentýž recept se
   vyrenderuje i v těchto tempech jako sady `<jméno>-1fps`, `<jméno>-4fps`.
-- **Uložit** zapíše `build/lab/_video/<jméno>/recipe.yaml`; **YAML** ukáže
+- **Uložit** zapíše `run/lab/_video/<jméno>/recipe.yaml`; **YAML** ukáže
   a dovolí upravit recept jako text. Render ve frontě (jeden naráz), průběh
   živě; **Koncept** kreslí z náhledů 320 px.
 - Zkratka: `/video/#run=<běh>[,<běh>…]&template=platno` otevře studio
@@ -737,18 +737,18 @@ lab video suggest  --family <běh> --where flow=txt2img # které modely dát ved
 lab video coverage --runs a,b                          # model × styl: u kolika promptů je obrázek
 lab video new --runs a,b --template mix > r.yaml       # kostra receptu (stroboskop|prulet|platno|mix|pas|matice|stena)
 lab video plan   r.yaml [--slides]                     # snímky, videa, délky, co vypadlo a proč
-lab video render r.yaml [--only jméno-03] [--draft]    # MP4 do build/lab/_video/<jméno>/
+lab video render r.yaml [--only jméno-03] [--draft]    # MP4 do run/lab/_video/<jméno>/
 lab video beats  _video/_audio/techno.mp3 [--bpm 126]  # tempo, doby, breakdowny skladby (time.sync)
 make lab-video RECIPE=r.yaml                           # totéž z kořene repa
 lab video pack   r.yaml [--only jméno-03] [--width 720] # .beatpack pro Beat přehrávač v appce
 lab video fill   --family <běh> [--where model=…]      # díry: co chybí, z čeho, kolik buněk a minut
-lab run --spec build/lab/_video/fill/<soubor>.json     # spustí uložený spec (přes sparkctl exec)
+lab run --spec run/lab/_video/fill/<soubor>.json     # spustí uložený spec (přes sparkctl exec)
 ```
 
 Přepínače smí stát i za souborem. `--draft` kreslí z náhledů 320 px (rychlý
 koncept). Vedle videí se uloží `recipe.yaml` a `storyboard.json` (souhrn
 plánu) — z čeho video vzniklo, zůstane u něj. Ukázky receptů:
-`candidates/video-examples.yaml`. Ve Finderu: `open build/lab/_video/<jméno>`,
+`candidates/video-examples.yaml`. Ve Finderu: `open run/lab/_video/<jméno>`,
 do telefonu AirDropem.
 
 ### Jak to funguje
@@ -819,7 +819,7 @@ trasa nejbližší soused + 2-opt jako otevřená cesta (`internal/video/smooth.
 Pořadí je jedno pro celý recept (u `per: [model]` mají všechna videa stejné).
 „Bez stylu“ zůstane první. `plan` i studio ukážou průměrný skok mezi sousedy
 před a po (např. 310 stylů: 0,68 → 0,23). Histogramy se kešují v
-`build/lab/_video/.index/hist-<běh>.gob`; první plán nad 1 866 obrázky ~10 s,
+`run/lab/_video/.index/hist-<běh>.gob`; první plán nad 1 866 obrázky ~10 s,
 další ~1 s.
 
 ### Snímek: jeden obrázek, nebo mřížka
@@ -970,7 +970,7 @@ output.split: {seconds: 60, at: prompt}
 ### Do hudby (`time.sync`)
 
 Snímky se střídají na kopák skladby místo pevného `rate`. Skladbu dej do
-`build/lab/_video/_audio/` (MusicStudio / SPARK, nebo cokoliv s pravidelným
+`run/lab/_video/_audio/` (MusicStudio / SPARK, nebo cokoliv s pravidelným
 kopákem); je to zároveň zvuk videa.
 
 ```yaml
@@ -978,7 +978,7 @@ time:
   axes: [style]
   fade: 0                  # na kopák tvrdý střih
   sync:
-    audio: _video/_audio/techno-126bpm-seed4242.mp3   # relativně k build/lab, nebo absolutně
+    audio: _video/_audio/techno-126bpm-seed4242.mp3   # relativně k run/lab, nebo absolutně
     every: 1               # dob na snímek: 0.25 šestnáctina, 0.5 osmina, 1 doba, 4 takt
     start: 44              # od které sekundy skladby hraje každé video
     breakdown: 2           # kde kopák zmizí: dob na snímek + prolínačka; 0 = beze změny
@@ -1002,7 +1002,7 @@ snímky  ├─1─┼─2─┼─3─┼─4─┼─5─┼─6─┼─7─�
   perioda a fáze mřížky laděné přes celou skladbu najednou — po minutě se
   nic neposune. Breakdown = aspoň 8 dob se slabým kopákem; začátek taktu
   podle první doby po breakdownu. Výsledek v
-  `build/lab/_video/.index/beats-*.json`.
+  `run/lab/_video/.index/beats-*.json`.
 - **Plán**: díl trvá nejvýš do konce skladby (nebo `output.split.seconds`)
   a dělí se přednostně na změně vnější osy, která padne na takt; poslední
   snímek dílu drží do dalšího taktu. `storyboard.json` nese u dílu `times`
@@ -1019,7 +1019,7 @@ snímky  ├─1─┼─2─┼─3─┼─4─┼─5─┼─6─┼─7─�
 ### Beat balíček pro appku (`lab video pack`)
 
 Stejný recept jako pro render, ale místo MP4 jeden soubor
-`build/lab/_video/<jméno>/<jméno>.beatpack` (zip): snímky jako JPEG
+`run/lab/_video/<jméno>/<jméno>.beatpack` (zip): snímky jako JPEG
 (výchozí šířka 720 px, `--width 0` = jako video) a `manifest.json`
 s počtem dob na snímek. U receptu s `time.sync` se doby spočítají z časů
 střihů a BPM skladby (osmina = 0.5, takt = 4, breakdown podle `breakdown`),
@@ -1030,7 +1030,7 @@ z mikrofonu, viz `docs/video.md`.
 ```bash
 lab video pack r.yaml                      # všechny díly
 make lab-video-pack RECIPE=r.yaml ONLY=stroboskop-01 WIDTH=540
-open build/lab/_video/<jméno>/             # .beatpack AirDropem do telefonu
+open run/lab/_video/<jméno>/             # .beatpack AirDropem do telefonu
 ```
 
 ### Doplň díry (`lab video fill`)
@@ -1051,7 +1051,7 @@ to jen obchází; skutečná oprava je dokreslit, co chybí.
   postava a flow, kterou šablona nejela. Studio ukáže počet podle důvodu.
   Běhy s prompty psanými do pole (bez scén) a se sweepem nedoplní vůbec.
 - **Spuštění.** GPU jde jen přes broker, proto studio jen uloží spec do
-  `build/lab/_video/fill/` a dá příkaz `sparkctl exec ol1nllm comfyui <min> …
+  `run/lab/_video/fill/` a dá příkaz `sparkctl exec ol1nllm comfyui <min> …
   -- go run . run --spec …`. Minuty jsou odhad × 1,3 + 15. Po doběhu ↻ nahoře
   načte nový běh a díry v pokrytí zmizí.
 
@@ -1064,7 +1064,7 @@ pro rychlé video rovnou z `<běh>/img/` bez receptu, v rozměru mřížky míst
 9:16; výstup jde do `<běh>/strobe/*.mp4` (`--gif` přidá GIF).
 
 ```bash
-S="python3 tools/lab/strobe.py build/lab/<běh>"
+S="python3 tools/lab/strobe.py run/lab/<běh>"
 $S single --across models --style vangogh-arles --with-ref  # 1 okno, napříč modely (první snímek předloha)
 $S single --model juggernaut-xl                             # 1 okno, napříč styly
 $S strip  --model juggernaut-xl --cols 5                    # pás 1×5, styly po pěti
@@ -1082,7 +1082,7 @@ rows/cols), `--wave` (s na průchod vlny), `--loops`, `--width` (1080),
 
 ### Index a cache
 
-`build/lab/_video/.index/<běh>.json`, platí podle velikosti a času manifestu;
+`run/lab/_video/.index/<běh>.json`, platí podle velikosti a času manifestu;
 které obrázky existují, se čte pokaždé (běžící běh je vidět hned). Studený
 průchod ~25 s (manifesty mají stovky MB), teplý ~1 s; `lab video index
 --refresh` cache zahodí. Nové běhy nesou `promptPrefix` a `character` v buňce
@@ -1091,7 +1091,7 @@ průchod ~25 s (manifesty mají stovky MB), teplý ~1 s; `lab video index
 ## Kompletní matice z jedné fotky (`complete.sh`)
 
 ```bash
-nohup make lab-complete REF=foto.jpg > build/lab/complete.log 2>&1 &
+nohup make lab-complete REF=foto.jpg > run/lab/complete.log 2>&1 &
 ```
 
 Repose s přenosem tváře z fotky přes všechno, co registry mají: každý SDXL

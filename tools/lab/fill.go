@@ -71,6 +71,7 @@ func loadFillSource(r *video.Run) (*fillSource, error) {
 	if err := json.Unmarshal(data, &spec); err != nil {
 		return nil, fmt.Errorf("spec.json: %w", err)
 	}
+	spec.relocate()
 	if spec.Sweep != "" || len(spec.Flows) == 0 {
 		return nil, fmt.Errorf("sweep nebo bez flow")
 	}

@@ -40,7 +40,7 @@ const (
 )
 
 // ResolvePath reads a recipe path: absolute as is, relative to the lab
-// directory (build/lab), e.g. _video/_audio/techno.mp3.
+// directory (run/lab), e.g. _video/_audio/techno.mp3.
 func ResolvePath(labDir, p string) string {
 	if p == "" || filepath.IsAbs(p) {
 		return p

@@ -150,7 +150,7 @@
 
   const rates = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 15, 24, 30];
 
-  // time.sync: cuts on the kick of a track from build/lab/_video/_audio.
+  // time.sync: cuts on the kick of a track from run/lab/_video/_audio.
   const tracks = $derived(st.index?.audio || []);
   const sync = $derived(r.time.sync);
   function setTrack(path) {
@@ -340,7 +340,7 @@
     <span class="lbl">tempo</span>
     <div class="ctl">
       <select value={sync?.audio || ''} onchange={(e) => setTrack(e.currentTarget.value)}
-        title="střih na kopák skladby z build/lab/_video/_audio">
+        title="střih na kopák skladby z run/lab/_video/_audio">
         <option value="">pevné tempo</option>
         {#each tracks as t}<option value={t.path}>♪ {t.name}</option>{/each}
         {#if sync?.audio && !tracks.some((t) => t.path === sync.audio)}<option value={sync.audio}>♪ {sync.audio}</option>{/if}

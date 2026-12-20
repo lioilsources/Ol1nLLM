@@ -9,7 +9,7 @@ dev/seated. Self-contained HTML, thumbnails as data URIs.
 
     merge_sheet.py OUT.html SCHNELL_DIR FLUX_DIR
 
-SCHNELL_DIR is an Ol1nLLM lab run dir (build/lab/<run>, has state.json + img/).
+SCHNELL_DIR is an Ol1nLLM lab run dir (run/lab/<run>, has state.json + img/).
 FLUX_DIR is a tsumiki-bench restyle run dir (out/<run>, has manifest.json +
 img/) — it only ever exists on SPARK (gitignored bench output), so rsync it
 to a local path first and pass that path here.

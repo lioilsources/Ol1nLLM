@@ -409,7 +409,7 @@ func sourceRuns(col *Collection, s Source) ([]*Run, error) {
 		}
 	}
 	if len(missing) > 0 {
-		return nil, fmt.Errorf("source.runs: v build/lab nejsou %s", strings.Join(missing, ", "))
+		return nil, fmt.Errorf("source.runs: v run/lab nejsou %s", strings.Join(missing, ", "))
 	}
 	return runs, nil
 }
