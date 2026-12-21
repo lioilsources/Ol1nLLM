@@ -120,7 +120,7 @@ func TestVideoAPIRecipesAndYAML(t *testing.T) {
 		t.Fatalf("uložit: %d %v", code, out)
 	}
 	if _, err := os.Stat(filepath.Join(lab, "_video", "muj", "recipe.yaml")); err != nil {
-		t.Fatal("recept má být v build/lab/_video/<jméno>/recipe.yaml")
+		t.Fatal("recept má být v run/lab/_video/<jméno>/recipe.yaml")
 	}
 	code, out := call(t, srv, "GET", "/api/video/recipes/muj", nil)
 	if code != 200 || !strings.Contains(out["yaml"].(string), "rate: 3") {

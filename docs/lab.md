@@ -8,6 +8,14 @@ Webové UI (`make lab`, běží na 127.0.0.1:8765) i terminál (`lab run`,
 `lab score`, `lab check`) nad jednou Go binárkou; `make lab-dry` projede vše
 bez ComfyUI a s placeholdery.
 
+**Kde leží data.** Běhy, reference, recepty a videa jsou v `run/lab/`
+(gitignorované). Dřív to bylo `build/lab/`, jenže `flutter clean` maže
+`build/` a s ním i symlink na externí disk. Starý checkout přesuneš příkazem
+`mkdir -p run && mv build/lab run/lab`; lab na zapomenutou složku upozorní.
+Absolutní cesty uložené ve `spec.json` starých běhů (`refFile`, `promptsYaml`)
+se při přehrání a „Doplň díry“ přepíšou na `run/lab` samy. Když má být lab na
+externím disku, `run/lab` může být symlink.
+
 **Workflow staví kód appky** — `tools/lab/dump.dart` běží pod `flutter test`
 a volá `ComfyUIService.prepareForTest` → `_prepare`, takže lab měří to, co
 appka opravdu posílá. Modely, styly i pózy se čtou z registrů (`kImageModels`
@@ -145,7 +153,7 @@ seřazené podle `loraFit` vůči vybraným modelům (bez modelu podle linie);
 za jménem jsou v závorce **trigger words** čtené z hlavičky souboru
 (`GET /view_metadata/loras`) — výslovné pole > tagy s pokrytím ≥ 99 %
 > názvy trénovacích složek, booru boilerplate a složky pod 8 obrázků
-vypadávají. Cache `build/lab/lora-triggers.json` je trvalá (hlavička se
+vypadávají. Cache `run/lab/lora-triggers.json` je trvalá (hlavička se
 nemění). LoRA je i osa sweepu (`param.lora`, hodnota `none` = buňka bez ní;
 `param.loraStrength`), nekompatibilní kombinace se přeskočí s důvodem už
 při plánu.
@@ -171,7 +179,7 @@ poslouchá jen na loopbacku a mutující požadavky chtějí `X-Lab-Token`.
 a návrhy, které modely dát vedle sebe. Plán `docs/plan-video-studio.md`,
 návod `tools/lab/README.md`. Recept v YAML, `lab video plan` (scénář bez
 renderu), `lab video render` / `make lab-video` (Go + ffmpeg, výstup
-`build/lab/_video/<jméno>/`). Studio ve Svelte na `/video/` (odkaz „video →“
+`run/lab/_video/<jméno>/`). Studio ve Svelte na `/video/` (odkaz „video →“
 v hlavičce labu): rodiny běhů, pokrytí, skladba, náhled a render bez terminálu.
 `time.sync` střídá snímky na kopák skladby (detekce dob v Go, breakdown zpomalí).
 Mřížky model × styl a pohyblivé tapety (řady, sloupce, cik-cak, had) z jednoho

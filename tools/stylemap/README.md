@@ -33,7 +33,7 @@ stahování pro stejnou mapu. Náhled v packu je pak ale jen ~260 px široký;
 `FULL=1` stáhne originály a dá ostré 384px náhledy. Cache je
 `build/stylemap/_blobs/` podle sha256, společná všem sadám.
 
-**Běh labu na disku** (`RUN=<id>`, čte `build/lab/<RUN>/img` a
+**Běh labu na disku** (`RUN=<id>`, čte `run/lab/<RUN>/img` a
 `wf/manifest.json`) — bez stahování a s originály, hodí se pro běh, který
 v galerii ještě není.
 
@@ -211,9 +211,9 @@ mapy jako zdroj videa se nepřenesl (plán `docs/plan-video-studio.md` §14).
 | Příkaz | Čte | Zapisuje | Síť |
 |---|---|---|---|
 | `make stylemap SESSIONS=…` | FINETUNE gallery (`/api/images`, náhledy nebo `FULL=1` originály) | `build/stylemap/<SET>/` | **ano** — `finetune.ol1n.com`, CF Access |
-| `make stylemap RUN=…` | `build/lab/<RUN>/` | `build/stylemap/<SET>/` | ne |
+| `make stylemap RUN=…` | `run/lab/<RUN>/` | `build/stylemap/<SET>/` | ne |
 | `make stylemap-tags` | pack | `tags.json` v packu | **ano** — VLM na SPARKu, v okně modelu |
-| `make lab-video` (lab) | běhy labu z disku | `build/lab/_video/<jméno>/` | **ne** — jen lokální ffmpeg |
+| `make lab-video` (lab) | běhy labu z disku | `run/lab/_video/<jméno>/` | **ne** — jen lokální ffmpeg |
 | `make stylemap-publish` | `build/stylemap/` | NAS `joda:…/FineTuneGallery/stylemaps` (rsync) | **ano** — LAN/ssh na JODU |
 | `make stylemap-serve` | `build/stylemap/` | — (HTTP na :8770 pro telefon v LAN) | jen LAN |
 

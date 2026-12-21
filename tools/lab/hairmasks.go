@@ -31,7 +31,7 @@ func hairmasksCLI(env *Env, args []string) error {
 	fs := flag.NewFlagSet("hairmasks", flag.ExitOnError)
 	ref := fs.String("ref", "", "portrét")
 	hairFile := fs.String("hair-file", filepath.Join("tools", "lab", "candidates", "hairstyles.json"), "kandidáti účesů")
-	out := fs.String("out", "", "výstup (výchozí build/lab/hairmasks/<jméno reference>)")
+	out := fs.String("out", "", "výstup (výchozí run/lab/hairmasks/<jméno reference>)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -48,7 +48,7 @@ func hairmasksCLI(env *Env, args []string) error {
 	stem := strings.TrimSuffix(filepath.Base(refAbs), filepath.Ext(refAbs))
 	dir := *out
 	if dir == "" {
-		dir = filepath.Join(env.RepoRoot, "build", "lab", "hairmasks", stem)
+		dir = filepath.Join(env.LabDir(), "hairmasks", stem)
 	}
 	if dir, err = filepath.Abs(dir); err != nil {
 		return err

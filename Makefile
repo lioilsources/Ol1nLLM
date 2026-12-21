@@ -33,7 +33,7 @@ build-android:
 		$(DART_DEFINES)
 
 # The lab is its own Go module, so it runs from its own directory; it walks up
-# to the package root itself (pubspec.yaml) for assets and build/lab.
+# to the package root itself (pubspec.yaml) for assets and run/lab.
 lab: lab-web-if-changed
 	cd tools/lab && go run . serve --port 8765 --open
 
@@ -58,7 +58,7 @@ lab-check:
 
 # Fill in every cell of a run that has no image — interrupted and failed alike
 # (a ComfyUI restart mid-run fails cells in seconds). RUN is a run id from
-# build/lab, a path, or empty for the newest run:
+# run/lab, a path, or empty for the newest run:
 #   make lab-resume                  make lab-resume RUN=20260914-200437
 lab-resume:
 	cd tools/lab && go run . resume $(RUN)
@@ -70,7 +70,7 @@ lab-score:
 # model × every style, and every native artist and character on the tag
 # models. ~40 000 cells: it runs only in ComfyUI's hours on SPARK and resumes
 # by itself, so start it detached and leave it (knobs: tools/lab/complete.sh):
-#   nohup make lab-complete REF=foto.jpg > build/lab/complete.log 2>&1 &
+#   nohup make lab-complete REF=foto.jpg > run/lab/complete.log 2>&1 &
 lab-complete:
 	tools/lab/complete.sh $(REF)
 
@@ -85,7 +85,7 @@ lab-arcface:
 	rsync -a spark:Code/ComfyUI/models/insightface/models/antelopev2 $(HOME)/.insightface/models/
 
 # Videos across lab runs (tools/lab/internal/video, docs/plan-video-studio.md):
-# a recipe in YAML → MP4 in build/lab/_video/<name>/. Skeleton of a recipe:
+# a recipe in YAML → MP4 in run/lab/_video/<name>/. Skeleton of a recipe:
 #   cd tools/lab && go run . video new --runs <běh> --template platno > recept.yaml
 #   make lab-video RECIPE=recept.yaml [ONLY=jméno-01]
 lab-video:
@@ -129,7 +129,7 @@ stylemap-env:
 
 stylemap:
 	$(STYLEMAP_PY) tools/stylemap/extract_features.py --out build/stylemap/$(SET) \
-		$(if $(RUN),--run build/lab/$(RUN),) \
+		$(if $(RUN),--run run/lab/$(RUN),) \
 		$(foreach s,$(SESSIONS),--session $(s)) $(foreach w,$(WHERE),--where $(w)) \
 		$(if $(FULL),--full,) $(if $(TAG_REGEX),--tag-regex '$(TAG_REGEX)',)
 	$(STYLEMAP_PY) tools/stylemap/perceptual.py --set build/stylemap/$(SET)

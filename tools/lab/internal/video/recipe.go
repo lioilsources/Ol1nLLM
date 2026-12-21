@@ -215,7 +215,7 @@ type Time struct {
 
 // Sync: slides change on the beat grid of Audio (see beats.go).
 type Sync struct {
-	// Audio is the track: absolute, or relative to build/lab
+	// Audio is the track: absolute, or relative to run/lab
 	// (_video/_audio/techno.mp3). It is also the sound of the video.
 	Audio string `yaml:"audio" json:"audio"`
 	// Every: beats per slide — 1 a quarter note, 0.5 an eighth, 4 a bar.

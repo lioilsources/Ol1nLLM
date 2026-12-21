@@ -65,7 +65,28 @@ func loadEnv() (*Env, error) {
 	// Same CF Access token as ComfyUI — both sit behind the same tunnel.
 	e.Finetune = NewFinetune(e.FinetuneURL, e.ClientID, e.Secret)
 	e.FlutterOK, e.FlutterMsg = flutterVersion(root)
+	warnOldLabDir(root)
 	return e, nil
+}
+
+// LabDir is where runs, references, recipes and videos live. It used to be
+// build/lab; `flutter clean` deletes build/, and on a machine where the lab
+// is a symlink to an external disk that cut the link, so it moved to run/
+// (gitignored, outside Flutter's reach).
+func (e *Env) LabDir() string { return filepath.Join(e.RepoRoot, "run", "lab") }
+
+// warnOldLabDir tells a checkout that still has its runs in build/lab how to
+// move them; nothing is moved automatically — it can be tens of gigabytes.
+func warnOldLabDir(root string) {
+	old, cur := filepath.Join(root, "build", "lab"), filepath.Join(root, "run", "lab")
+	if _, err := os.Stat(cur); err == nil {
+		return
+	}
+	if _, err := os.Stat(old); err != nil {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "lab: běhy jsou ještě v build/lab, lab je teď čte z run/lab — přesuň je:\n  mkdir -p %s && mv %s %s\n",
+		filepath.Join(root, "run"), old, cur)
 }
 
 // repoRoot walks up from the working directory to the Flutter package root.

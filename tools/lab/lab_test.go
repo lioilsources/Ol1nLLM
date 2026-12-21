@@ -211,7 +211,7 @@ func TestMediaRejectsPathTraversal(t *testing.T) {
 	if err := os.WriteFile(secret, []byte("token"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	runDir := filepath.Join(root, "build", "lab", "run1")
+	runDir := filepath.Join(root, "run", "lab", "run1")
 	if err := os.MkdirAll(runDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ func TestMediaRejectsPathTraversal(t *testing.T) {
 		rec := httptest.NewRecorder()
 		s.handleMedia(rec, httptest.NewRequest("GET", evil, nil))
 		if rec.Code == 200 && strings.Contains(rec.Body.String(), "token") {
-			t.Fatalf("%s prolezlo ven z build/lab", evil)
+			t.Fatalf("%s prolezlo ven z run/lab", evil)
 		}
 	}
 }
@@ -1491,7 +1491,7 @@ echo '{"cells":{"repose__m____baseline":{"identity":0.71,"faces":1,"face":212},"
 
 func TestResolveRunDirTakesIdPathOrNewest(t *testing.T) {
 	root := t.TempDir()
-	base := filepath.Join(root, "build", "lab")
+	base := filepath.Join(root, "run", "lab")
 	for _, id := range []string{"20260913-100000", "20260914-200437", "_refs"} {
 		if err := os.MkdirAll(filepath.Join(base, id), 0o755); err != nil {
 			t.Fatal(err)

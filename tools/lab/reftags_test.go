@@ -95,13 +95,13 @@ func contains(list []string, s string) bool {
 }
 
 // The preview endpoint reads only uploaded references; a path from the
-// browser outside build/lab/_refs is refused before the tagger runs.
+// browser outside run/lab/_refs is refused before the tagger runs.
 func TestRefTagsEndpointReadsOnlyUploads(t *testing.T) {
 	root := t.TempDir()
 	s := &Server{env: &Env{RepoRoot: root}}
 	for _, path := range []string{
 		"/etc/hosts",
-		filepath.Join(root, "build", "lab", "_refs", "..", "secret.png"),
+		filepath.Join(root, "run", "lab", "_refs", "..", "secret.png"),
 	} {
 		rec := httptest.NewRecorder()
 		body := strings.NewReader(`{"refFile":"` + path + `"}`)
@@ -112,7 +112,7 @@ func TestRefTagsEndpointReadsOnlyUploads(t *testing.T) {
 	}
 	// An upload path passes the guard and fails on the missing file instead.
 	rec := httptest.NewRecorder()
-	body := strings.NewReader(`{"refFile":"` + filepath.Join(root, "build", "lab", "_refs", "ref-1.png") + `"}`)
+	body := strings.NewReader(`{"refFile":"` + filepath.Join(root, "run", "lab", "_refs", "ref-1.png") + `"}`)
 	s.handleRefTags(rec, httptest.NewRequest("POST", "/api/ref-tags", body))
 	if rec.Code != 502 || !strings.Contains(rec.Body.String(), "na disku není") {
 		t.Fatalf("upload path: HTTP %d %s", rec.Code, rec.Body.String())

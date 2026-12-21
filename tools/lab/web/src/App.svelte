@@ -171,7 +171,7 @@
     {/each}
   </div>
   <div class="recipe-bar">
-    <input class="name" bind:value={st.recipe.name} spellcheck="false" title="jméno videa a složky v build/lab/_video" />
+    <input class="name" bind:value={st.recipe.name} spellcheck="false" title="jméno videa a složky v run/lab/_video" />
     <select onchange={(e) => openSaved(e.currentTarget.value)} title="uložené recepty">
       <option value="">otevřít…</option>
       {#each st.saved as s}<option value={s.name}>{s.name} ({s.videos})</option>{/each}

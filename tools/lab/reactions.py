@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write lib/models/style_quiet.dart from the wave-7 lab runs.
 
-    tools/lab/reactions.py [--threshold 0.15] [--runs 'build/lab/w7-*']
+    tools/lab/reactions.py [--threshold 0.15] [--runs 'run/lab/w7-*']
 
 Reads every txt2img run without a sweep (7b/7c/7d, 7f-*, sc-*, fm-*, cal-*),
 averages each cell's `reaction` (histogram distance from the model's own
@@ -40,7 +40,7 @@ def ids(pattern: str) -> set[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--threshold", type=float, default=0.15)
-    ap.add_argument("--runs", default="build/lab/w7-*")
+    ap.add_argument("--runs", default="run/lab/w7-*")
     args = ap.parse_args()
 
     styles = ids("lib/models/style_presets_*.dart")

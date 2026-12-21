@@ -45,7 +45,7 @@ type Server struct {
 func serve(env *Env, port int, open, forceDry bool) error {
 	s := &Server{env: env, forceDry: forceDry, runs: map[string]*Run{}, token: newToken()}
 	s.triggers = NewTriggerCache(
-		filepath.Join(env.RepoRoot, "build", "lab", "lora-triggers.json"))
+		filepath.Join(env.LabDir(), "lora-triggers.json"))
 	s.loadRuns()
 
 	mux := http.NewServeMux()
@@ -62,7 +62,7 @@ func serve(env *Env, port int, open, forceDry bool) error {
 	mux.HandleFunc("/api/runs/", s.guard(s.handleRun))
 	mux.HandleFunc("/media/", s.guard(s.handleMedia))
 	mux.HandleFunc("/video/", s.guard(s.handleStudio))
-	va := newVideoAPI(filepath.Join(env.RepoRoot, "build", "lab"))
+	va := newVideoAPI(env.LabDir())
 	va.estimator = func() (*Manifest, map[string]float64) {
 		man, err := s.registries()
 		if err != nil {
@@ -217,7 +217,7 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 
 // registries runs a one-cell dump purely to read the app's registries back.
 func (s *Server) registries() (*Manifest, error) {
-	dir := filepath.Join(s.env.RepoRoot, "build", "lab", "_registry")
+	dir := filepath.Join(s.env.LabDir(), "_registry")
 	manPath := filepath.Join(dir, "wf", "manifest.json")
 	s.refreshOptions()
 	if st, err := os.Stat(manPath); err == nil && time.Since(st.ModTime()) < time.Hour {
@@ -345,7 +345,7 @@ func (s *Server) handleEstimate(w http.ResponseWriter, r *http.Request) {
 // back to conservative defaults on the first run.
 func (s *Server) timings() map[string]float64 {
 	out := map[string]float64{}
-	path := filepath.Join(s.env.RepoRoot, "build", "lab", "timings.json")
+	path := filepath.Join(s.env.LabDir(), "timings.json")
 	if data, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(data, &out)
 	}
@@ -367,7 +367,7 @@ func (s *Server) handleRefTags(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
-	refs := filepath.Join(s.env.RepoRoot, "build", "lab", "_refs") + string(filepath.Separator)
+	refs := filepath.Join(s.env.LabDir(), "_refs") + string(filepath.Separator)
 	if !strings.HasPrefix(filepath.Clean(req.RefFile), refs) {
 		writeJSON(w, 400, map[string]string{"error": "neznámá předloha — nahraj ji znovu"})
 		return
@@ -390,7 +390,7 @@ func (s *Server) handleUploadRef(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
-	dir := filepath.Join(s.env.RepoRoot, "build", "lab", "_refs")
+	dir := filepath.Join(s.env.LabDir(), "_refs")
 	_ = os.MkdirAll(dir, 0o755)
 	local := filepath.Join(dir, fmt.Sprintf("ref-%d.png", time.Now().UnixNano()))
 	if err := os.WriteFile(local, data, 0o644); err != nil {
@@ -429,7 +429,7 @@ func (s *Server) handleUploadPrompts(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
-	dir := filepath.Join(s.env.RepoRoot, "build", "lab", "_prompts")
+	dir := filepath.Join(s.env.LabDir(), "_prompts")
 	_ = os.MkdirAll(dir, 0o755)
 	local := filepath.Join(dir, fmt.Sprintf("prompts-%d.yaml", time.Now().UnixNano()))
 	if err := os.WriteFile(local, data, 0o644); err != nil {
@@ -522,7 +522,7 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := time.Now().Format("20060102-150405")
-	dir := filepath.Join(s.env.RepoRoot, "build", "lab", id)
+	dir := filepath.Join(s.env.LabDir(), id)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return
@@ -662,13 +662,13 @@ func (s *Server) handleCell(w http.ResponseWriter, run *Run, id string) {
 }
 
 // handleMedia serves run artefacts. Every path is resolved and rejected unless
-// it stays under build/lab — a served directory plus user-supplied names is the
+// it stays under run/lab — a served directory plus user-supplied names is the
 // classic traversal hole.
 func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 	rel := strings.TrimPrefix(r.URL.Path, "/media/")
 	// Pose skeletons are app assets, not run artefacts — they live in the
 	// package, so they get their own root rather than a copy per run.
-	base := filepath.Join(s.env.RepoRoot, "build", "lab")
+	base := s.env.LabDir()
 	if after, ok := strings.CutPrefix(rel, "_poses/"); ok {
 		base = filepath.Join(s.env.RepoRoot, "assets", "poses")
 		rel = after
@@ -692,7 +692,7 @@ func (s *Server) run(id string) *Run {
 // loadRuns rebuilds the run list from disk so a restart does not lose history;
 // a run left "running" by a kill is honestly relabelled.
 func (s *Server) loadRuns() {
-	base := filepath.Join(s.env.RepoRoot, "build", "lab")
+	base := s.env.LabDir()
 	entries, err := os.ReadDir(base)
 	if err != nil {
 		return
@@ -717,6 +717,7 @@ func (s *Server) loadRuns() {
 		spec := &Spec{}
 		if sd, err := os.ReadFile(filepath.Join(dir, "spec.json")); err == nil {
 			_ = json.Unmarshal(sd, spec)
+			spec.relocate()
 		}
 		run := NewRun(s.env, dir, spec)
 		run.state = st

@@ -23,8 +23,8 @@ import (
 )
 
 // The video studio's API (docs/plan-video-studio.md §9). Everything is local:
-// the collection comes from build/lab, recipes and videos live in
-// build/lab/_video/<name>/.
+// the collection comes from run/lab, recipes and videos live in
+// run/lab/_video/<name>/.
 
 type videoAPI struct {
 	labDir string
@@ -193,9 +193,9 @@ func (a *videoAPI) handleIndex(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// audioTrack: a track for time.sync, from build/lab/_video/_audio.
+// audioTrack: a track for time.sync, from run/lab/_video/_audio.
 type audioTrack struct {
-	Path  string `json:"path"` // relative to build/lab, as the recipe takes it
+	Path  string `json:"path"` // relative to run/lab, as the recipe takes it
 	Name  string `json:"name"`
 	URL   string `json:"url"`
 	Bytes int64  `json:"bytes"`
@@ -285,7 +285,7 @@ func sourceRuns(col *video.Collection, s video.Source) ([]*video.Run, error) {
 	for _, id := range s.Runs {
 		r := col.Run(id)
 		if r == nil {
-			return nil, fmt.Errorf("běh %s v build/lab není", id)
+			return nil, fmt.Errorf("běh %s v run/lab není", id)
 		}
 		runs = append(runs, r)
 	}
@@ -385,7 +385,7 @@ func fillCommand(plan *FillPlan, name string) string {
 		minutes = int(e.EstMinutes*1.3) + 15
 		cells = e.Cells
 	}
-	return fmt.Sprintf(`cd tools/lab && sparkctl exec ol1nllm comfyui %d "lab: doplň díry %s (%d buněk)" -- go run . run --spec ../../build/lab/_video/fill/%s`,
+	return fmt.Sprintf(`cd tools/lab && sparkctl exec ol1nllm comfyui %d "lab: doplň díry %s (%d buněk)" -- go run . run --spec ../../run/lab/_video/fill/%s`,
 		minutes, plan.Template, cells, name)
 }
 
@@ -943,7 +943,7 @@ func (a *videoAPI) handleReveal(w http.ResponseWriter, r *http.Request) {
 	base := a.videoDir()
 	full := filepath.Join(base, filepath.Clean("/"+in.Path))
 	if !strings.HasPrefix(full, base+string(os.PathSeparator)) {
-		apiErr(w, 400, fmt.Errorf("mimo build/lab/_video"))
+		apiErr(w, 400, fmt.Errorf("mimo run/lab/_video"))
 		return
 	}
 	if _, err := os.Stat(full); err != nil {

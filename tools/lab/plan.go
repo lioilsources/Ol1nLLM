@@ -98,6 +98,31 @@ type Spec struct {
 	Only []video.Slot `json:"only,omitempty"`
 }
 
+// relocate maps file paths a spec stored while the lab lived in build/lab
+// (refFile, promptsYaml are absolute) to run/lab, when only the new one
+// exists. Specs are read back for replay, resume and „Doplň díry“.
+func (s *Spec) relocate() {
+	for _, p := range []*string{&s.RefFile, &s.PromptsYAML, &s.StylesFile, &s.HairFile, &s.HairMasks, &s.SourceDepth} {
+		*p = movedLabPath(*p)
+	}
+}
+
+func movedLabPath(p string) string {
+	const old, cur = "/build/lab/", "/run/lab/"
+	i := strings.Index(filepath.ToSlash(p), old)
+	if i < 0 {
+		return p
+	}
+	if _, err := os.Stat(p); err == nil {
+		return p
+	}
+	moved := filepath.FromSlash(filepath.ToSlash(p)[:i] + cur + filepath.ToSlash(p)[i+len(old):])
+	if _, err := os.Stat(moved); err == nil {
+		return moved
+	}
+	return p
+}
+
 // nimSelected lists the chosen gen-queue models. An empty picked set means
 // "all", the same reading the estimate loop uses.
 func nimSelected(models []ManifestModel, picked map[string]bool) []string {

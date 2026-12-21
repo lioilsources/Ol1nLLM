@@ -27,7 +27,7 @@ ASPECT = 1344 / 768  # height / width of lab outputs
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("run", type=Path, help="lab run directory, e.g. build/lab/20261209-051237")
+    p.add_argument("run", type=Path, help="lab run directory, e.g. run/lab/20261209-051237")
     p.add_argument("mode", choices=["single", "strip", "grid", "wall"])
     p.add_argument("-o", "--out", type=Path, help="output .mp4 (default <run>/strobe/<mode>-....mp4)")
     p.add_argument("--flow", help="flow prefix to use when the run has several (repose, img2img, ...)")

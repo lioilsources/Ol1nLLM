@@ -75,7 +75,7 @@ TOP=${TOP:-}
 # that many cells — a stray one would quietly shrink every part.
 unset LIMIT
 CANDIDATES_REF=${CANDIDATES_REF:-lab/prompt-candidates}
-OUT=$ROOT/build/lab
+OUT=$ROOT/run/lab
 LAB=$OUT/_bin/ol1n-lab
 mkdir -p $OUT/_bin $OUT/_candidates
 

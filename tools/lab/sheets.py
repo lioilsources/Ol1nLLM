@@ -5,7 +5,7 @@
     python3 tools/lab/sheets.py 20260917-114732
 
 One HTML file per run under docs/sheets/, with every frame embedded as a WebP
-data URI. Self-contained on purpose: the runs themselves live in build/lab/,
+data URI. Self-contained on purpose: the runs themselves live in run/lab/,
 which is gitignored and gets cleaned, so a sheet that referenced them would go
 blank the first time someone tidied up. No webfonts and no scripts from the
 network either — the point of keeping these is that they still open in five
@@ -297,7 +297,7 @@ footer code{{font-family:var(--mono);font-size:12.5px;color:var(--muted)}}
 <p class="note">{note}</p>
 <p class="facts"><span><b>{cells}</b> buněk</span><span><b>{models}</b> modelů</span>
   <span><b>{styles}</b> stylů</span><span>flow <b>{flows}</b></span>
-  <span>seed <b>{seed}</b></span><span><code>build/lab/{run}</code></span></p>
+  <span>seed <b>{seed}</b></span><span><code>run/lab/{run}</code></span></p>
 <p class="subject"><b>Námět</b>{subject}</p>
 
 <div class="bar">
@@ -311,7 +311,7 @@ footer code{{font-family:var(--mono);font-size:12.5px;color:var(--muted)}}
 </div></div>
 
 <footer>Kontaktní kopie běhu z <code>tools/lab</code>; rámečky jsou v souboru
-zapečené, takže arch funguje i po smazání <code>build/lab/</code>. Skóre pod
+zapečené, takže arch funguje i po smazání <code>run/lab/</code>. Skóre pod
 přepínačem je barevná reakce vůči baseline téhož sloupce — měří paletu, ne
 převzetí stylu, a rozhodovat má pohled. Verdikty jsou v
 <code>docs/style-matrix.md</code>.</footer>
@@ -402,7 +402,7 @@ a:hover{{color:#E8B33C}}
 <h1>Archy stylové matice</h1>
 <p>Kontaktní kopie běhů, na kterých stojí verdikty v
 <code>docs/style-matrix.md</code>. Rámečky jsou v souborech zapečené, takže
-archy fungují i po smazání <code>build/lab/</code> a bez sítě.</p>
+archy fungují i po smazání <code>run/lab/</code> a bez sítě.</p>
 <p>Sestaveno <code>tools/lab/sheets.py</code>; řádky jsou styly, sloupce to, co
 běh měnil (model × dialekt × námět).</p>
 <ul>{"".join(items)}</ul>

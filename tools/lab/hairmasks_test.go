@@ -40,7 +40,7 @@ func TestEstimateCountsHairCellsAsModelsTimesHairstyles(t *testing.T) {
 
 func TestDumpEnvCarriesHairInputsAbsolute(t *testing.T) {
 	s := &Spec{Prompts: []string{"x"}, Flows: []string{"hair"},
-		HairFile: "candidates/hairstyles.json", HairMasks: "build/lab/hairmasks/r", Hairstyles: []string{"pixie", "bob"}}
+		HairFile: "candidates/hairstyles.json", HairMasks: "run/lab/hairmasks/r", Hairstyles: []string{"pixie", "bob"}}
 	env, err := s.DumpEnv(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
