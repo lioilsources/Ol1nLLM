@@ -49,8 +49,26 @@ func NewFinetune(base, id, secret string) *Finetune {
 	}
 	return &Finetune{
 		Base: strings.TrimRight(base, "/"), id: id, secret: secret,
-		http: &http.Client{Timeout: 2 * time.Minute},
+		// The manifest of a 4000-cell run takes the NAS over two minutes on a
+		// cold disk; a shorter timeout gave up just before the answer came.
+		http: &http.Client{Timeout: 10 * time.Minute},
 	}
+}
+
+// retryDelays is the backoff between attempts of a request that may be
+// repeated. Long enough in total (~35 s) to ride out a tunnel reconnect.
+var retryDelays = []time.Duration{2 * time.Second, 5 * time.Second, 10 * time.Second, 20 * time.Second}
+
+// transientStatus reports whether an HTTP status means the path to the
+// gallery (Cloudflare edge, tunnel) failed rather than the gallery refusing
+// the request. 502 is what the edge answers while the tunnel reconnects;
+// 503 stays a refusal because the gallery itself answers it.
+func transientStatus(code int) bool {
+	switch code {
+	case 502, 504, 520, 521, 522, 523, 524, 530:
+		return true
+	}
+	return false
 }
 
 func (f *Finetune) HasCreds() bool { return f.id != "" && f.secret != "" }
@@ -67,20 +85,11 @@ func (f *Finetune) do(req *http.Request) (*http.Response, error) {
 // SendManifest posts the session description and returns the blobs the server
 // does not have yet.
 func (f *Finetune) SendManifest(body []byte) ([]string, error) {
-	req, err := http.NewRequest("POST", f.Base+"/api/ingest/manifest", bytes.NewReader(body))
+	// Idempotent on the server (same session and node ids), so it is safe to
+	// repeat after a gateway error.
+	raw, err := f.retrying("POST", "/api/ingest/manifest", "application/json", body)
 	if err != nil {
 		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := f.do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != 200 {
-		return nil, &HTTPError{Status: resp.StatusCode, Body: snippet(raw),
-			Path: "/api/ingest/manifest"}
 	}
 	var out struct {
 		Needed []string `json:"needed"`
@@ -91,35 +100,48 @@ func (f *Finetune) SendManifest(body []byte) ([]string, error) {
 	return out.Needed, nil
 }
 
-// PutBlob uploads one PNG, retrying transient network failures the way the
-// app does. A non-2xx is the server refusing the blob, not the network
-// flaking, so it fails immediately instead of burning two more attempts.
+// PutBlob uploads one PNG. Network failures and gateway errors (see
+// transientStatus) are retried with backoff; any other non-2xx is the server
+// refusing the blob and fails immediately.
 func (f *Finetune) PutBlob(sha string, data []byte) error {
-	const attempts = 3
-	var last error
-	for i := 1; i <= attempts; i++ {
-		req, err := http.NewRequest("PUT", f.Base+"/api/ingest/images/"+sha,
-			bytes.NewReader(data))
-		if err != nil {
-			return err
-		}
-		req.Header.Set("Content-Type", "image/png")
-		resp, err := f.do(req)
-		if err != nil {
-			last = err
-			time.Sleep(time.Duration(i) * time.Second)
-			continue
-		}
-		raw, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
-		if resp.StatusCode == 200 || resp.StatusCode == 201 {
-			return nil
-		}
-		return &HTTPError{Status: resp.StatusCode, Body: snippet(raw),
-			Path: "/api/ingest/images"}
+	_, err := f.retrying("PUT", "/api/ingest/images/"+sha, "image/png", data)
+	return err
+}
+
+// retrying sends one idempotent request, repeating it on network errors and
+// transient statuses, and returns the body of the 2xx answer.
+func (f *Finetune) retrying(method, path, contentType string, body []byte) ([]byte, error) {
+	label := path
+	if strings.HasPrefix(path, "/api/ingest/images/") {
+		label = "/api/ingest/images"
 	}
-	return fmt.Errorf("nahrání blobu %s… selhalo po %d pokusech: %v",
-		sha[:8], attempts, last)
+	var last error
+	for i := 0; ; i++ {
+		req, err := http.NewRequest(method, f.Base+path, bytes.NewReader(body))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", contentType)
+		resp, err := f.do(req)
+		if err == nil {
+			raw, _ := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			if resp.StatusCode == 200 || resp.StatusCode == 201 {
+				return raw, nil
+			}
+			herr := &HTTPError{Status: resp.StatusCode, Body: snippet(raw), Path: label}
+			if !transientStatus(resp.StatusCode) {
+				return nil, herr
+			}
+			last = herr
+		} else {
+			last = err
+		}
+		if i >= len(retryDelays) {
+			return nil, fmt.Errorf("%s selhalo po %d pokusech: %w", label, i+1, last)
+		}
+		time.Sleep(retryDelays[i])
+	}
 }
 
 type ExportSummary struct {
