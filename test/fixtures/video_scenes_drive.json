@@ -1,0 +1,41 @@
+{
+ "scenes": [
+  {
+   "id": "blink_smile",
+   "label": "Mrknutí a úsměv",
+   "desc": "Dýchá, pomalu mrkne, usměje se a podívá se do kamery. Nejjistější volba.",
+   "label_en": "Blink and smile",
+   "desc_en": "Breathes, blinks slowly, smiles and looks into the camera. The safest choice.",
+   "beats": 3,
+   "seconds": 13.4,
+   "audio": false,
+   "minutes_est": 7
+  },
+  {
+   "id": "booty_hip_hop",
+   "label": "Tanec · Hip hop boky",
+   "desc": "Hip hop s pohupováním boků a zvedáním kolen, ruce švihají a jdou za hlavu.",
+   "label_en": "Dance · Booty Hip Hop",
+   "desc_en": "Hip hop with hip bounces and knee lifts, arms swinging up behind the head.",
+   "beats": 4,
+   "seconds": 19.1,
+   "audio": false,
+   "minutes_est": 15
+  }
+ ],
+ "custom": {
+  "max_beats": 3,
+  "max_prompt": 500,
+  "seconds_per_beat": 5.1,
+  "minutes_per_beat": 2
+ },
+ "drive": {
+  "min_seconds": 2.0,
+  "max_seconds": 10.0,
+  "max_upload_mb": 90,
+  "max_source_seconds": 120,
+  "minutes_base": 2,
+  "minutes_per_5s": 4,
+  "audio": true
+ }
+}

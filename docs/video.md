@@ -25,6 +25,26 @@ app-scoped jako `availableScenes`, přenáší se při každé přestavbě stavu
 Uzel: `isVideo`, `sceneId` null, `prompt` = text uživatele,
 `videoBeats` = délka; retry pošle totéž znovu.
 
+### Podle videa
+
+Řádek „Podle videa" v `_AnimateSheet` (jen když katalog vrátí `drive`,
+stav `ImageStudioState.videoDrive`, app-scoped jako `videoCustom`). Klip
+z Fotek (`image_picker.pickVideo`) nebo Souborů (`file_picker`); nad
+`maxUploadMb` appka odmítne hned. `DriveTrimScreen` přehrává ve smyčce jen
+vybraný úsek, posuvníky začátku a délky v mezích serveru, přepínač „Zvuk
+z videa" a odhad minut.
+
+`animateDrive()` zkopíruje klip vedle PNG jako `<sha256>.<ext>` (jedna kopie
+na obsah) a založí uzel `isVideo` s `driveId`, `driveFileName`,
+`driveStart`, `driveSeconds`, `driveAudio`. `VideoService.animateDrive`:
+`HEAD /drives/<sha>`, při 404 streamovaný `PUT` (průběh `GenUploading` →
+„Nahrávám video N %"), pak `POST /jobs {drive, start, seconds, audio}`;
+když server klip mezitím smazal (404 na POST), nahraje ho jednou znovu.
+Fáze `pose` chodí jako `GenRunning(0, 0)` → „Čtu pohyb z videa…".
+Chybný drive job si jobId nenechá: retry pošle úsek znovu z lokální kopie.
+Smazání sezení maže kopii klipu, jen když ji nepoužívá jiné sezení.
+Server: video-stack README, „Podle videa"; plán `docs/plan-pohyb-podle-videa.md`.
+
 ## StoryStudio
 
 Ikona klapky v Chatu. Katalog příběhů `GET /stories` (scénář, role s českým

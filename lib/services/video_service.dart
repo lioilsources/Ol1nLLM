@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -24,15 +25,26 @@ class VideoService {
   static const _timeout = Duration(seconds: 30);
   static const _promptTimeout = Duration(seconds: 60);
   static const _downloadTimeout = Duration(minutes: 3);
-  static const _pollInterval = Duration(seconds: 5);
+  static const _uploadTimeout = Duration(minutes: 15);
+  static const _defaultPoll = Duration(seconds: 5);
+
+  /// Between job polls; tests shorten it.
+  @visibleForTesting
+  static Duration pollInterval = _defaultPoll;
 
   /// Consecutive failed polls tolerated before the stream gives up with a
   /// [GenInterrupted] (the provider re-attaches via [follow] later).
   static const _maxPollFailures = 6;
 
-  final http.Client _client = http.Client();
+  VideoService({http.Client? client, @visibleForTesting Map<String, String>? headers})
+    : _client = client ?? http.Client(),
+      _testHeaders = headers;
+
+  final http.Client _client;
+  final Map<String, String>? _testHeaders;
 
   Map<String, String> get _headers {
+    if (_testHeaders != null) return Map.of(_testHeaders);
     if (_cfId.isEmpty || _cfSecret.isEmpty) {
       throw Exception(
         'CF Access credentials not configured. '
@@ -70,6 +82,7 @@ class VideoService {
     if (r.statusCode != 200) throw Exception(_snippet(r));
     final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     final custom = j['custom'];
+    final drive = j['drive'];
     return VideoCatalog(
       scenes: [
         for (final s in j['scenes'] as List)
@@ -78,7 +91,130 @@ class VideoService {
       custom: custom is Map<String, dynamic>
           ? VideoCustomSpec.fromJson(custom)
           : null,
+      drive: drive is Map<String, dynamic> ? VideoDriveSpec.fromJson(drive) : null,
     );
+  }
+
+  /// SHA-256 of [file], read as a stream (clips run to tens of MB). It is the
+  /// server's id of the upload and the local file name, so the same clip is
+  /// neither uploaded nor stored twice.
+  static Future<String> fileSha256(File file) async =>
+      (await sha256.bind(file.openRead()).first).toString();
+
+  /// Make sure the server has the clip [sha] — `HEAD`, and `PUT` from [file]
+  /// when missing — reporting [GenUploading]. Ends with a [GenFailed] on
+  /// a refusal or a network error, otherwise with nothing.
+  Stream<GenEvent> _ensureDrive(File file, String sha, {bool force = false}) async* {
+    final uri = Uri.parse('$_baseUrl/drives/$sha');
+    final headers = Map.of(_headers)..remove('Content-Type');
+    if (!force) {
+      try {
+        final r = await _client.head(uri, headers: headers).timeout(_timeout);
+        if (r.statusCode == 200) {
+          debugPrint('[video] drive ${sha.substring(0, 12)} už na serveru je');
+          return;
+        }
+      } on Exception catch (e) {
+        yield GenFailed('Video server nedostupný: $e');
+        return;
+      }
+    }
+    final total = await file.length();
+    debugPrint('[video] PUT drive ${sha.substring(0, 12)} ($total B)');
+    final progress = StreamController<int>();
+    var sent = 0;
+    final req = http.StreamedRequest('PUT', uri)
+      ..headers.addAll(headers)
+      ..headers['Content-Type'] = 'application/octet-stream'
+      ..contentLength = total;
+    // addStream keeps back-pressure: the file is read as fast as it leaves,
+    // not buffered whole in memory.
+    unawaited(req.sink
+        .addStream(file.openRead().map((chunk) {
+          sent += chunk.length;
+          progress.add(sent);
+          return chunk;
+        }))
+        .then((_) => req.sink.close(), onError: (Object e) => req.sink.addError(e))
+        .whenComplete(progress.close));
+    final response = _client.send(req).timeout(_uploadTimeout);
+    var last = -1;
+    await for (final n in progress.stream) {
+      final pct = n * 100 ~/ total;
+      if (pct != last) {
+        last = pct;
+        yield GenUploading(n, total);
+      }
+    }
+    try {
+      final r = await http.Response.fromStream(await response);
+      if (r.statusCode != 201 && r.statusCode != 200) {
+        yield GenFailed(_snippet(r));
+      }
+    } on Exception catch (e) {
+      yield GenFailed('Nahrání videa selhalo: $e');
+    }
+  }
+
+  /// „Podle videa": upload [video] (once per content, see [fileSha256]) and
+  /// animate [image] so the figure moves like the person in [start] …
+  /// [start]+[seconds] of the clip. A clip the server has meanwhile dropped
+  /// (TTL) is uploaded again. Without a job id there is nothing to resume —
+  /// an interrupted upload ends in [GenFailed] and retry starts over.
+  Stream<GenEvent> animateDrive({
+    required Uint8List image,
+    required File video,
+    required String sha,
+    required double start,
+    required double seconds,
+    required bool audio,
+    required int seed,
+    String? prompt,
+  }) async* {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var failed = false;
+      await for (final e in _ensureDrive(video, sha, force: attempt > 0)) {
+        yield e;
+        if (e is GenFailed) failed = true;
+      }
+      if (failed) return;
+      debugPrint('[video] POST /jobs drive=${sha.substring(0, 12)} '
+          '${start.toStringAsFixed(1)}+${seconds.toStringAsFixed(1)} s');
+      final http.Response r;
+      try {
+        r = await _client
+            .post(
+              Uri.parse('$_baseUrl/jobs'),
+              headers: _headers,
+              body: jsonEncode({
+                'drive': sha,
+                'start': start,
+                'seconds': seconds,
+                'audio': audio,
+                'image': base64Encode(image),
+                'seed': seed,
+                if (prompt != null && prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
+              }),
+            )
+            .timeout(_promptTimeout);
+      } on Exception catch (e) {
+        yield GenFailed('Video server nedostupný: $e');
+        return;
+      }
+      if (r.statusCode == 404 && attempt == 0) {
+        debugPrint('[video] drive na serveru chybí, nahrávám znovu');
+        continue;
+      }
+      if (r.statusCode != 202) {
+        yield GenFailed(_snippet(r));
+        return;
+      }
+      final jobId = (jsonDecode(r.body) as Map<String, dynamic>)['job_id'] as String;
+      debugPrint('[video] job $jobId accepted (drive)');
+      yield GenSubmitted(jobId);
+      yield* follow(jobId);
+      return;
+    }
   }
 
   /// Submit [image] (PNG/JPEG bytes) for [sceneId] — or, with [prompt]
@@ -152,7 +288,7 @@ class VideoService {
           yield GenInterrupted(jobId);
           return;
         }
-        await Future<void>.delayed(_pollInterval);
+        await Future<void>.delayed(pollInterval);
         continue;
       }
 
@@ -162,7 +298,11 @@ class VideoService {
         case 'queued':
           yield GenQueued(j['position'] as int? ?? 0);
         case 'running':
-          yield GenRunning(j['beat'] as int? ?? 0, beats);
+          // „Podle videa" first reads the motion from the clip (no beats
+          // yet): total 0 tells the provider to say so.
+          yield j['phase'] == 'pose'
+              ? const GenRunning(0, 0)
+              : GenRunning(j['beat'] as int? ?? 0, beats);
         case 'error':
           yield GenFailed(j['error'] as String? ?? 'Render selhal');
           return;
@@ -201,7 +341,7 @@ class VideoService {
           yield GenFailed('Neznámý stav jobu: $status');
           return;
       }
-      await Future<void>.delayed(_pollInterval);
+      await Future<void>.delayed(pollInterval);
     }
   }
 

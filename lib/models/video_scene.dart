@@ -70,10 +70,58 @@ class VideoCustomSpec {
 }
 
 /// `GET /v1/video/scenes`: the presets and, on newer servers, the custom
-/// prompt limits.
+/// prompt and the drive-by-video limits.
 class VideoCatalog {
   final List<VideoScene> scenes;
   final VideoCustomSpec? custom;
+  final VideoDriveSpec? drive;
 
-  const VideoCatalog({required this.scenes, this.custom});
+  const VideoCatalog({required this.scenes, this.custom, this.drive});
+}
+
+/// What the video server allows for „Podle videa" — the figure in the image
+/// moves like the person in the user's own clip. Absent on servers that
+/// predate it (the option then stays hidden).
+class VideoDriveSpec {
+  /// Shortest and longest section of the clip that becomes the animation.
+  final double minSeconds;
+  final double maxSeconds;
+
+  /// Upload limit (the Cloudflare tunnel caps a request body at 100 MB).
+  final int maxUploadMb;
+
+  /// Longest source clip the server accepts at all.
+  final double maxSourceSeconds;
+
+  /// Estimate: fixed part (reading the motion) plus minutes per 5 s of clip.
+  final int minutesBase;
+  final int minutesPer5s;
+
+  /// Whether the clip's own sound can be kept.
+  final bool audio;
+
+  const VideoDriveSpec({
+    this.minSeconds = 2,
+    this.maxSeconds = 10,
+    this.maxUploadMb = 90,
+    this.maxSourceSeconds = 120,
+    this.minutesBase = 2,
+    this.minutesPer5s = 4,
+    this.audio = true,
+  });
+
+  factory VideoDriveSpec.fromJson(Map<String, dynamic> json) => VideoDriveSpec(
+        minSeconds: (json['min_seconds'] as num?)?.toDouble() ?? 2,
+        maxSeconds: (json['max_seconds'] as num?)?.toDouble() ?? 10,
+        maxUploadMb: (json['max_upload_mb'] as num?)?.toInt() ?? 90,
+        maxSourceSeconds:
+            (json['max_source_seconds'] as num?)?.toDouble() ?? 120,
+        minutesBase: (json['minutes_base'] as num?)?.toInt() ?? 2,
+        minutesPer5s: (json['minutes_per_5s'] as num?)?.toInt() ?? 4,
+        audio: json['audio'] as bool? ?? true,
+      );
+
+  /// Rough GPU minutes for a [seconds] long section (queue not included).
+  int minutesFor(double seconds) =>
+      minutesBase + (minutesPer5s * seconds / 5).ceil();
 }

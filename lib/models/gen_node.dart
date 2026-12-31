@@ -140,6 +140,21 @@ class GenNode {
   /// [GenImage.fileName]).
   final String? videoFileName;
 
+  /// Animation driven by the user's own video („Podle videa"): [sceneId] and
+  /// [videoBeats] are null and the figure moves like the person in the clip.
+  /// [driveFileName] is the local copy of the clip (relative, named by its
+  /// SHA-256 so the same video is stored once), [driveId] that SHA-256 — the
+  /// server's id for the upload. [driveStart]/[driveSeconds] pick the section
+  /// of the clip, [driveAudio] keeps its sound. Persisted only when set.
+  final String? driveFileName;
+  final String? driveId;
+  final double? driveStart;
+  final double? driveSeconds;
+  final bool driveAudio;
+
+  /// Whether this node animates by the user's video („Podle videa").
+  bool get isDrive => isVideo && driveId != null;
+
   /// True for a dancing-figure round („Tančící figurka"): UGCFactory turned
   /// the source image into a rigged 3D figure; [glbFileName] holds the GLB
   /// (no STL), [clipIds] the dances it knows — the names of its glTF
@@ -241,6 +256,11 @@ class GenNode {
     this.sceneId,
     this.videoBeats,
     this.videoFileName,
+    this.driveFileName,
+    this.driveId,
+    this.driveStart,
+    this.driveSeconds,
+    this.driveAudio = false,
     this.isFigure = false,
     this.figureId,
     this.clipIds = const [],
@@ -282,6 +302,11 @@ class GenNode {
     bool isVideo = false,
     String? sceneId,
     int? videoBeats,
+    String? driveFileName,
+    String? driveId,
+    double? driveStart,
+    double? driveSeconds,
+    bool driveAudio = false,
     bool isFigure = false,
     String? modelId,
     String? loraName,
@@ -317,6 +342,11 @@ class GenNode {
     isVideo: isVideo,
     sceneId: sceneId,
     videoBeats: videoBeats,
+    driveFileName: driveFileName,
+    driveId: driveId,
+    driveStart: driveStart,
+    driveSeconds: driveSeconds,
+    driveAudio: driveAudio,
     isFigure: isFigure,
     modelId: modelId,
     loraName: loraName,
@@ -361,6 +391,11 @@ class GenNode {
     if (sceneId != null) 'sceneId': sceneId,
     if (videoBeats != null) 'videoBeats': videoBeats,
     if (videoFileName != null) 'videoFileName': videoFileName,
+    if (driveFileName != null) 'driveFileName': driveFileName,
+    if (driveId != null) 'driveId': driveId,
+    if (driveStart != null) 'driveStart': driveStart,
+    if (driveSeconds != null) 'driveSeconds': driveSeconds,
+    if (driveAudio) 'driveAudio': true,
     if (isFigure) 'isFigure': true,
     if (figureId != null) 'figureId': figureId,
     if (clipIds.isNotEmpty) 'clipIds': clipIds,
@@ -419,6 +454,11 @@ class GenNode {
       sceneId: json['sceneId'] as String?,
       videoBeats: (json['videoBeats'] as num?)?.toInt(),
       videoFileName: json['videoFileName'] as String?,
+      driveFileName: json['driveFileName'] as String?,
+      driveId: json['driveId'] as String?,
+      driveStart: (json['driveStart'] as num?)?.toDouble(),
+      driveSeconds: (json['driveSeconds'] as num?)?.toDouble(),
+      driveAudio: json['driveAudio'] as bool? ?? false,
       isFigure: json['isFigure'] as bool? ?? false,
       figureId: json['figureId'] as String?,
       clipIds: (json['clipIds'] as List?)?.cast<String>() ?? const [],
@@ -454,6 +494,8 @@ class GenNode {
     String? glbFileName,
     String? stlFileName,
     String? videoFileName,
+    String? driveId,
+    String? driveFileName,
     String? figureId,
     List<String>? clipIds,
     String? error,
@@ -491,6 +533,11 @@ class GenNode {
     sceneId: sceneId,
     videoBeats: videoBeats,
     videoFileName: videoFileName ?? this.videoFileName,
+    driveFileName: driveFileName ?? this.driveFileName,
+    driveId: driveId ?? this.driveId,
+    driveStart: driveStart,
+    driveSeconds: driveSeconds,
+    driveAudio: driveAudio,
     isFigure: isFigure,
     figureId: figureId ?? this.figureId,
     clipIds: clipIds ?? this.clipIds,
