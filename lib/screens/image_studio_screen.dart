@@ -1162,7 +1162,12 @@ class _NodeGrid extends ConsumerWidget {
         final x = await ImagePicker().pickVideo(source: ImageSource.gallery);
         if (x != null) video = File(x.path);
       } else {
-        final f = await FilePicker.pickFile(type: FileType.video);
+        // FileType.video opens the photo library on iOS (same as „Z Fotek");
+        // only a custom type goes through the document picker, i.e. Files.
+        final f = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: kDriveVideoExtensions,
+        );
         if (f?.path != null) video = File(f!.path!);
       }
     } catch (e) {
@@ -3383,6 +3388,10 @@ Widget animateSheetForTesting({
   VideoCustomSpec? custom,
   VideoDriveSpec? drive,
 }) => _AnimateSheet(scenes: scenes, custom: custom, drive: drive);
+
+/// Clip types „Ze Souborů" offers — what the server's ffprobe check accepts.
+@visibleForTesting
+const kDriveVideoExtensions = ['mp4', 'mov', 'm4v', '3gp', 'webm', 'mkv'];
 
 /// Where „Podle videa" takes the clip from.
 enum _DriveSource { photos, files }
