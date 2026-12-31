@@ -2,17 +2,18 @@
 
 Flutter appka: chat s LLM a RAG personami + Image/Music/Voice/Video/Story Studio nad SPARKem za Cloudflare Access.
 
-Rozdíl mezi plánem a skutečným stavem k **31. 12. 2026**, ověřeno proti hlavní větvi repa. Co z repa ověřit nejde, je označené „neověřeno“.
+Rozdíl mezi plánem a skutečným stavem k **1. 1. 2027**, ověřeno proti hlavní větvi repa. Co z repa ověřit nejde, je označené „neověřeno“.
 
 ## Stav
 
-- Stav: aktivní (v1.41.1)
-- Poslední commit 2026-12-31
+- Stav: aktivní (v1.42.0)
+- Poslední commit 2026-12-31 (release 1.42.0)
 - Sdílené balíčky: žádné; chybí Ol1n Pass, telemetrie, žádost o hodnocení
 
 ## Zbývá
 
-- [ ] Nový plán: „Rozhýbat podle videa“ v Image Studiu (M0 měření Wan 2.2 Animate vs. VACE → M1 server → M2 appka → M3 doladění), zatím jen plán (`docs/plan-pohyb-podle-videa.md`)
+- [x] „Rozhýbat podle videa“: M1 server a M2 appka hotové, vydáno v 1.42.0 (engine VACE control)
+- [ ] „Rozhýbat podle videa“: M0 měření Wan 2.2 Animate vs. VACE a potvrzení enginu, ověření 90 MB přes tunel, akceptace na iPhonu i Pixelu, M3 doladění (`docs/plan-pohyb-podle-videa.md`)
 - [ ] Inpainting: M4 mask editor UI je kód hotový, ověření na zařízení; M5 experiment LoRA × flux-fill a ladění `variantCount` (`PLAN-inpainting.md`)
 - [ ] Videostudio: M5 (zbytek mimo `order: smooth`) a doladění; „Doplň díry“ jen připraví spec, běh spouští uživatel (`docs/plan-video-studio.md`)
 - [ ] Právník: fáze C připravená, nehotová (A–B a D hotové) (`docs/plan-pravnik.md`)
