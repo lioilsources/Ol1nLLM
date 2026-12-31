@@ -10,7 +10,8 @@ import 'package:ol1n_llm/models/gen_node.dart';
 import 'package:ol1n_llm/models/video_scene.dart';
 import 'package:ol1n_llm/providers/image_studio_provider.dart';
 import 'package:ol1n_llm/screens/drive_trim_screen.dart';
-import 'package:ol1n_llm/screens/image_studio_screen.dart' show animateSheetForTesting;
+import 'package:ol1n_llm/screens/image_studio_screen.dart'
+    show animateSheetForTesting, kDriveVideoExtensions;
 import 'package:ol1n_llm/services/image_backend.dart';
 import 'package:ol1n_llm/services/video_service.dart';
 
@@ -238,6 +239,12 @@ void main() {
       expect(late.start, 28);
       expect(late.seconds, 2);
     });
+  });
+
+  test('„Ze Souborů" lists the iPhone and Android clip types', () {
+    // A custom type is what makes iOS open Files instead of the photo library.
+    expect(kDriveVideoExtensions, containsAll(['mov', 'mp4']));
+    expect(kDriveVideoExtensions.every((e) => e == e.toLowerCase() && !e.startsWith('.')), isTrue);
   });
 
   group('sheet', () {
