@@ -39,6 +39,16 @@ class GenRunning extends GenEvent {
   double? get fraction => total > 0 ? (step / total).clamp(0.0, 1.0) : null;
 }
 
+/// An input is being uploaded before the job exists — „Podle videa" sends
+/// the user's clip first. [sent] of [total] bytes.
+class GenUploading extends GenEvent {
+  final int sent;
+  final int total;
+  const GenUploading(this.sent, this.total);
+
+  double? get fraction => total > 0 ? (sent / total).clamp(0.0, 1.0) : null;
+}
+
 /// Generation finished; results are being downloaded. [done] of [total].
 class GenDownloading extends GenEvent {
   final int done;

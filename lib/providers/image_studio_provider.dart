@@ -118,7 +118,7 @@ class ImageStudioState {
   /// This, [availableCheckpoints], [availableUnets], [availableScenes] and
   /// [availableDances] are app-scoped, not session-scoped: every site that
   /// rebuilds the state from scratch (new/select/delete session, restore) has
-  /// to carry ALL SIX (with [videoCustom]) over by hand,
+  /// to carry ALL SIX (with [videoCustom] and [videoDrive]) over by hand,
   /// or the chips/actions silently empty out. Dropping [availableScenes] here
   /// is what hid the „Rozhýbat" button in 1.12.0 — the catalog loaded fine and
   /// _load() then rebuilt the state without it.
@@ -140,6 +140,11 @@ class ImageStudioState {
   /// null = the video server doesn't offer it. App-scoped like
   /// [availableScenes] — carried over on every state rebuild.
   final VideoCustomSpec? videoCustom;
+
+  /// Limits of „Podle videa" (motion from the user's own clip); null = the
+  /// video server doesn't offer it. App-scoped like [availableScenes] —
+  /// carried over on every state rebuild.
+  final VideoDriveSpec? videoDrive;
 
   /// Dances of the figure library („Tančící figurka", UGCFactory). Empty = the
   /// server is unreachable; the 3D action then only offers the print model.
@@ -204,6 +209,7 @@ class ImageStudioState {
     this.availableUnets = const [],
     this.availableScenes = const [],
     this.videoCustom,
+    this.videoDrive,
     this.availableDances = const [],
     this.selectedLora,
     this.loraStrength = kDefaultLoraStrength,
@@ -284,6 +290,7 @@ class ImageStudioState {
     List<String>? availableUnets,
     List<VideoScene>? availableScenes,
     VideoCustomSpec? videoCustom,
+    VideoDriveSpec? videoDrive,
     List<FigureClip>? availableDances,
     String? selectedLora,
     bool clearLora = false,
@@ -319,6 +326,7 @@ class ImageStudioState {
     availableUnets: availableUnets ?? this.availableUnets,
     availableScenes: availableScenes ?? this.availableScenes,
     videoCustom: videoCustom ?? this.videoCustom,
+    videoDrive: videoDrive ?? this.videoDrive,
     availableDances: availableDances ?? this.availableDances,
     selectedLora: clearLora ? null : (selectedLora ?? this.selectedLora),
     loraStrength: loraStrength ?? this.loraStrength,
@@ -423,6 +431,42 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
     ImageBackendKind.fluxKontextNim => _fluxKontextNim,
     ImageBackendKind.comfyUi => _comfyui,
   };
+
+  /// Retry of a „Podle videa" node without a job id: send the same clip
+  /// section again from the local copy. The upload is skipped when the
+  /// server still has the clip; when it dropped it (404) it goes up again.
+  Future<void> _retryDrive(GenNode node) async {
+    final base = _imageById(node.sourceImageId);
+    final dir = await _dirFuture;
+    final copy = node.driveFileName == null ? null : File('${dir.path}/${node.driveFileName}');
+    if (base == null || copy == null || !await copy.exists()) {
+      _patch(
+        node.id,
+        (n) => n.copyWith(
+          status: GenStatus.error,
+          error: base == null ? 'Source image gone' : 'Video k tomuhle uzlu už v telefonu není',
+        ),
+      );
+      return;
+    }
+    _patch(
+      node.id,
+      (n) => n.copyWith(status: GenStatus.generating, clearError: true, clearProgress: true),
+    );
+    await _runAsync(
+      node.id,
+      () => _video.animateDrive(
+        image: base.bytes,
+        video: copy,
+        sha: node.driveId!,
+        start: node.driveStart ?? 0,
+        seconds: node.driveSeconds ?? 5,
+        audio: node.driveAudio,
+        seed: node.seed ?? _newSeed(),
+        prompt: node.prompt == 'Podle videa' ? null : node.prompt,
+      ),
+    );
+  }
 
   /// Re-attach to in-flight jobs after iOS suspension or app restart.
   void _resumeInFlightJob() {
@@ -696,6 +740,7 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
       availableScenes: state.availableScenes,
       availableDances: state.availableDances,
       videoCustom: state.videoCustom,
+      videoDrive: state.videoDrive,
       selectedLora: state.selectedLora,
       loraStrength: state.loraStrength,
       selectedPoseId: state.selectedPoseId,
@@ -733,11 +778,13 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
       availableScenes: state.availableScenes,
       availableDances: state.availableDances,
       videoCustom: state.videoCustom,
+      videoDrive: state.videoDrive,
     );
   }
 
   Future<void> deleteSession(String id) async {
     final toDelete = state.sessions.where((s) => s.id == id).firstOrNull;
+    final updated = state.sessions.where((s) => s.id != id).toList();
     if (toDelete != null) {
       for (final node in toDelete.nodes) {
         for (final image in node.images) {
@@ -746,8 +793,23 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
           } catch (_) {}
         }
       }
+      // „Podle videa" clips run to tens of MB. One copy per content may serve
+      // nodes of several sessions — delete it only with its last user.
+      final stillUsed = {
+        for (final s in updated)
+          for (final n in s.nodes)
+            if (n.driveFileName != null) n.driveFileName!,
+      };
+      final dir = await _dirFuture;
+      for (final name in {
+        for (final n in toDelete.nodes)
+          if (n.driveFileName != null) n.driveFileName!,
+      }.difference(stillUsed)) {
+        try {
+          await File('${dir.path}/$name').delete();
+        } catch (_) {}
+      }
     }
-    final updated = state.sessions.where((s) => s.id != id).toList();
     if (state.activeSessionId == id) {
       final next = updated.isNotEmpty ? updated.first : null;
       if (next != null) {
@@ -777,6 +839,7 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
           availableScenes: state.availableScenes,
           availableDances: state.availableDances,
           videoCustom: state.videoCustom,
+          videoDrive: state.videoDrive,
         );
       } else {
         state = ImageStudioState(
@@ -788,6 +851,7 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
           availableScenes: state.availableScenes,
           availableDances: state.availableDances,
           videoCustom: state.videoCustom,
+          videoDrive: state.videoDrive,
         );
       }
     } else {
@@ -834,6 +898,7 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
           availableScenes: state.availableScenes,
           availableDances: state.availableDances,
           videoCustom: state.videoCustom,
+          videoDrive: state.videoDrive,
         );
         _resumeInFlightJob();
       } else {
@@ -994,10 +1059,12 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
       state = state.copyWith(
         availableScenes: catalog.scenes,
         videoCustom: catalog.custom,
+        videoDrive: catalog.drive,
       );
       debugPrint(
         'Video catalog: ${catalog.scenes.length} scenes, '
-        'custom prompt ${catalog.custom != null ? "ano" : "ne"}',
+        'custom prompt ${catalog.custom != null ? "ano" : "ne"}, '
+        'podle videa ${catalog.drive != null ? "ano" : "ne"}',
       );
     } catch (e) {
       debugPrint('Video catalog unavailable: $e');
@@ -1541,6 +1608,81 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
     );
   }
 
+  /// Animation driven by the user's own clip („Podle videa"): the figure in
+  /// the selected image moves like the person in [start]…[start]+[seconds]
+  /// of [video]. The clip is copied next to the session's images under its
+  /// SHA-256 (stored once however many nodes use it), uploaded once per
+  /// content, and the node keeps everything retry needs to send it again.
+  Future<void> animateDrive(
+    File video, {
+    required double start,
+    required double seconds,
+    bool audio = true,
+    String? prompt,
+  }) async {
+    final base = _imageById(state.selectedImageId);
+    if (base == null) return;
+    _interruptRetries = 0;
+    final seed = _newSeed();
+    final text = prompt?.trim() ?? '';
+    final node = GenNode.create(
+      parentId: state.currentNodeId,
+      sourceImageId: base.id,
+      prompt: text.isEmpty ? 'Podle videa' : text,
+      isVideo: true,
+      seed: seed,
+      // Placeholder until the copy is hashed; set below before any upload.
+      driveId: 'pending',
+      driveStart: start,
+      driveSeconds: seconds,
+      driveAudio: audio,
+    );
+    state = state.copyWith(
+      nodes: [...state.nodes, node],
+      currentNodeId: node.id,
+      clearSelected: true,
+      clearError: true,
+    );
+    _patch(node.id, (n) => n.copyWith(progressLabel: 'Připravuji video…'));
+    final String sha;
+    final File copy;
+    try {
+      (sha, copy) = await _storeDrive(video);
+    } catch (e) {
+      _patch(
+        node.id,
+        (n) => n.copyWith(status: GenStatus.error, error: 'Video nejde načíst: $e', clearProgress: true),
+      );
+      return;
+    }
+    _patch(node.id, (n) => n.copyWith(driveId: sha, driveFileName: copy.uri.pathSegments.last));
+    await _runAsync(
+      node.id,
+      () => _video.animateDrive(
+        image: base.bytes,
+        video: copy,
+        sha: sha,
+        start: start,
+        seconds: seconds,
+        audio: audio,
+        seed: seed,
+        prompt: text.isEmpty ? null : text,
+      ),
+    );
+  }
+
+  /// Copy [video] into the images directory as `<sha256>.<ext>` (no-op when
+  /// that content is already there) → (sha, local copy).
+  Future<(String, File)> _storeDrive(File video) async {
+    final sha = await VideoService.fileSha256(video);
+    final dir = await _dirFuture;
+    final dot = video.path.lastIndexOf('.');
+    final ext = dot > video.path.lastIndexOf('/') ? video.path.substring(dot).toLowerCase() : '.mp4';
+    final copy = File('${dir.path}/$sha$ext');
+    if (!await copy.exists()) await video.copy(copy.path);
+    return (sha, copy);
+  }
+
   /// Dancing-figure round („Tančící figurka"): the selected image becomes a
   /// rigged 3D figure that knows every dance of the catalog (see
   /// [FigureService]). Mirrors [make3D] — a child node flagged
@@ -1692,6 +1834,10 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
           ),
         );
         await _runAsync(nodeId, () => _video.follow(jobId));
+        return;
+      }
+      if (node.isDrive) {
+        await _retryDrive(node);
         return;
       }
       final base = _imageById(node.sourceImageId);
@@ -2035,9 +2181,11 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
       // Keep the job id on 3D nodes: the mesh artifacts are durable on the
       // server, so retry can still just download them (see [retry]).
       final n0 = _nodeById(nodeId);
+      // Not on „Podle videa": a failed drive job (no person in the clip,
+      // ComfyUI asleep…) is re-submitted by retry, not re-attached to.
       final keepJobId =
           (n0?.is3D ?? false) ||
-          (n0?.isVideo ?? false) ||
+          ((n0?.isVideo ?? false) && !(n0?.isDrive ?? false)) ||
           (n0?.isFigure ?? false);
       _patch(
         nodeId,
@@ -2124,6 +2272,8 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
                 // is stitching + interpolating (ffmpeg + RIFE, ~1–2 min).
                 progressLabel: isFigure
                     ? '${figureStageLabel(step)} · ${step + 1}/$total'
+                    : isVideo && total == 0
+                    ? 'Čtu pohyb z videa…'
                     : isVideo
                     ? (step < total
                           ? 'Beat ${step + 1}/$total · ~${(total - step) * 2.5} min'
@@ -2133,6 +2283,17 @@ class ImageStudioNotifier extends StateNotifier<ImageStudioState>
                     : 'Generování ${(fraction * 100).round()} %',
               ),
             );
+          case GenUploading(:final sent, :final total, :final fraction):
+            _patch(
+              nodeId,
+              (n) => n.copyWith(
+                progress: fraction,
+                progressLabel:
+                    'Nahrávám video ${((fraction ?? 0) * 100).round()} % '
+                    '· ${(total / (1 << 20)).toStringAsFixed(0)} MB',
+              ),
+            );
+            if (sent >= total) _patch(nodeId, (n) => n.copyWith(progressLabel: 'Video nahráno, zakládám render…'));
           case GenDownloading(:final done, :final total):
             _patch(
               nodeId,

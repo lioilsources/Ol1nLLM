@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
@@ -19,6 +20,7 @@ import '../providers/image_studio_provider.dart';
 import '../services/comfyui_service.dart' show FaceIdentity;
 import '../stylemap/model.dart' show StyleMapPick;
 import '../widgets/image_session_drawer.dart';
+import 'drive_trim_screen.dart';
 import 'figure_viewer_screen.dart';
 import 'hair_sheet.dart';
 import 'mask_editor_screen.dart';
@@ -958,7 +960,10 @@ class _NodeGrid extends ConsumerWidget {
     // No scene catalog ⇒ the video server is down; hide rather than dead.
     final canAnimate = ref.watch(
       imageStudioProvider.select(
-        (s) => s.availableScenes.isNotEmpty || s.videoCustom != null,
+        (s) =>
+            s.availableScenes.isNotEmpty ||
+            s.videoCustom != null ||
+            s.videoDrive != null,
       ),
     );
     return GridView.builder(
@@ -1122,9 +1127,16 @@ class _NodeGrid extends ConsumerWidget {
       builder: (context) => _AnimateSheet(
         scenes: studio.availableScenes,
         custom: studio.videoCustom,
+        drive: studio.videoDrive,
       ),
     );
     if (choice == null) return;
+    final driveFrom = choice.driveFrom;
+    if (driveFrom != null) {
+      if (!context.mounted) return;
+      await _startDrive(context, ref, img, driveFrom, studio.videoDrive!);
+      return;
+    }
     notifier.selectImage(img.id);
     final scene = choice.scene;
     if (scene != null) {
@@ -1133,6 +1145,57 @@ class _NodeGrid extends ConsumerWidget {
       await notifier.animatePrompt(choice.prompt!, beats: choice.beats);
     }
   }
+
+  /// „Podle videa": pick a clip from Photos or Files, refuse one over the
+  /// upload limit right away, let the user choose the section, then start the
+  /// round. The upload itself runs on the node (progress on the tile).
+  Future<void> _startDrive(
+    BuildContext context,
+    WidgetRef ref,
+    GenImage img,
+    _DriveSource from,
+    VideoDriveSpec spec,
+  ) async {
+    File? video;
+    try {
+      if (from == _DriveSource.photos) {
+        final x = await ImagePicker().pickVideo(source: ImageSource.gallery);
+        if (x != null) video = File(x.path);
+      } else {
+        final f = await FilePicker.pickFile(type: FileType.video);
+        if (f?.path != null) video = File(f!.path!);
+      }
+    } catch (e) {
+      if (context.mounted) _snack(context, 'Video nejde vybrat: $e');
+      return;
+    }
+    if (video == null || !context.mounted) return;
+    final mb = await video.length() / (1 << 20);
+    if (!context.mounted) return;
+    if (mb > spec.maxUploadMb) {
+      _snack(
+        context,
+        'Video má ${mb.round()} MB, limit je ${spec.maxUploadMb} MB. '
+        'Zkrať ho ve Fotkách (Upravit → oříznout) a zkus to znovu.',
+      );
+      return;
+    }
+    final sel = await Navigator.of(context).push<DriveSelection>(
+      MaterialPageRoute(builder: (_) => DriveTrimScreen(video: video!, spec: spec)),
+    );
+    if (sel == null) return;
+    final notifier = ref.read(imageStudioProvider.notifier);
+    notifier.selectImage(img.id);
+    await notifier.animateDrive(
+      video,
+      start: sel.start,
+      seconds: sel.seconds,
+      audio: sel.audio,
+    );
+  }
+
+  void _snack(BuildContext context, String msg) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
   /// Inpaint entry: open the mask editor; the inpaint model (FLUX Fill vs
   /// the SDXL family) is chosen inside its prompt sheet, so there is no
@@ -3313,25 +3376,51 @@ class _VideoNodeViewState extends State<_VideoNodeView> {
 /// What the 3D tile action makes: the printable model or a dancing figure.
 enum _ThreeDChoice { print, figure }
 
-/// What the „Rozhýbat" sheet returns: a scene, or the user's own motion text
-/// with a length in 5 s segments.
+/// The „Rozhýbat" sheet on its own, for widget tests.
+@visibleForTesting
+Widget animateSheetForTesting({
+  List<VideoScene> scenes = const [],
+  VideoCustomSpec? custom,
+  VideoDriveSpec? drive,
+}) => _AnimateSheet(scenes: scenes, custom: custom, drive: drive);
+
+/// Where „Podle videa" takes the clip from.
+enum _DriveSource { photos, files }
+
+/// What the „Rozhýbat" sheet returns: a scene, the user's own motion text
+/// with a length in 5 s segments, or „Podle videa" with the clip's source.
 class _AnimateChoice {
-  const _AnimateChoice.scene(VideoScene this.scene) : prompt = null, beats = 0;
-  const _AnimateChoice.prompt(String this.prompt, this.beats) : scene = null;
+  const _AnimateChoice.scene(VideoScene this.scene)
+    : prompt = null,
+      beats = 0,
+      driveFrom = null;
+  const _AnimateChoice.prompt(String this.prompt, this.beats)
+    : scene = null,
+      driveFrom = null;
+  const _AnimateChoice.drive(_DriveSource this.driveFrom)
+    : scene = null,
+      prompt = null,
+      beats = 0;
 
   final VideoScene? scene;
   final String? prompt;
   final int beats;
+  final _DriveSource? driveFrom;
 }
 
 /// „Rozhýbat obrázek": on top your own motion („otočí se k oknu a
 /// zamává") with a length, below the server's scenes. The server rewrites
 /// the text into an English motion prompt, so Czech is fine.
 class _AnimateSheet extends StatefulWidget {
-  const _AnimateSheet({required this.scenes, required this.custom});
+  const _AnimateSheet({
+    required this.scenes,
+    required this.custom,
+    this.drive,
+  });
 
   final List<VideoScene> scenes;
   final VideoCustomSpec? custom;
+  final VideoDriveSpec? drive;
 
   @override
   State<_AnimateSheet> createState() => _AnimateSheetState();
@@ -3386,6 +3475,58 @@ class _AnimateSheetState extends State<_AnimateSheet> {
                 style: TextStyle(color: AppTheme.textSecondary, height: 1.4),
               ),
             ),
+            if (widget.drive case final drive?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Container(
+                  key: const ValueKey('animate-drive'),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceAlt,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.directions_run, color: AppTheme.accent, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'Podle videa',
+                            style: TextStyle(color: AppTheme.textPrimary, fontSize: 15),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Postava zopakuje pohyb člověka z tvého videa '
+                        '(${drive.minSeconds.round()}–${drive.maxSeconds.round()} s, '
+                        'do ${drive.maxUploadMb} MB). Jedna osoba celá v záběru, klidná kamera.',
+                        style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.35),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context)
+                                .pop(const _AnimateChoice.drive(_DriveSource.photos)),
+                            icon: const Icon(Icons.photo_library_outlined, size: 18),
+                            label: const Text('Z Fotek'),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context)
+                                .pop(const _AnimateChoice.drive(_DriveSource.files)),
+                            icon: const Icon(Icons.folder_open_outlined, size: 18),
+                            label: const Text('Ze Souborů'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             if (custom != null) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
